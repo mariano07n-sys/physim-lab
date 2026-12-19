@@ -1,0 +1,186 @@
+{
+  "chapitre": 13,
+  "titre": "Haute Performance",
+  "labo_type": "performance",
+  "duree_estimee": "≈ 2 h 30",
+  "objectif": "À la fin du chapitre : faire passer l'apprenant de « ça marche » à « ça court » — mesurer AVANT d'optimiser, comprendre POURQUOI ça coûte (complexité en temps et en espace, comptée en OPÉRATIONS pas en secondes), trouver OÙ le temps passe avec un VRAI profileur (cProfile/pstats fonctionnent dans le bac-à-sable Pyodide 0.26.4 — sonde exécutée avant rédaction : un témoin à 12 appels internes rapporte ncalls = 12 exactement), estimer le GAIN AVANT de le promettre (loi d'Amdahl : S = 1/((1−p) + p/s), plafond 1/(1−p) — piège du 1−0.95 flottant mesuré : 19.999999999999982 et NON 20.0), toucher du doigt la MÉCANIQUE du JIT (spécialisation manuelle : integrale_generic appelle le dispatch n fois, integrale_specialisee ZÉRO fois — prouvé au profil, ncalls f_carre = 10000 contre 0, résultats identiques AU BIT : 0.33333333250000036), et tenir le CONTRAT du partitionnement (recollé(partagé(xs, k)) == xs au bit, tailles base+1 pour les n%k premiers — [13, 13, 13, 13, 12, 12, 12, 12] pour 100/8 ; compte par morceaux == compte séquentiel EXACT : 46 sur la liste fixe (((i·7)%13)−6) pour k ∈ {1, 8, 13}). Convention du chapitre (retour à la règle des chapitres 3-11) : AUCUNE graine — tout est DÉTERMINISTE, et l'honnêteté des mesures est EXPLICITE : les temps (perf_counter) ne sont JAMAIS ancrés (bruit machine, structure seulement : compteur d'appels reps+1, longueurs, types, positivité), seuls les COMPTEURS d'opérations, les ncalls du profil, les conversions arithmétiques (FPS = 1000/ms : fps_de(20.0) = 50.0 exact, fps_de(1000/60) = 59.99999999999999 — le piège du budget « 60 FPS ») et les RÉSULTATS des calculs le sont. Côté chrono honnête : UN appel de PRÉCHAUFFAGE non compté, plusieurs mesures et la MÉDIANE SUPÉRIEURE du tri ([3.0, 1.0, 2.0] → 2.0, [4.0, 1.0, 3.0, 2.0] → 3.0), le témoin travail_fixe() = 3999000.0 (le RÉSULTAT ancré, le TEMPS jamais). Côté complexité : paires(n) = n·(n−1)//2 (45/4950/19900/499500), paires_directes = n·(n−1) (ratio 2.0 EXACT — le double comptage du moteur naïf), facteur_croissance(compte, n) = compte(2n)/compte(n) (2.0 linéaire, 4.0 quadratique, 4.002002002002002 pour les paires — la trace du −n), poids_octets(n) = n·8 (8000 == np.zeros(1000).nbytes, itemsize float64 = 8, ratio d'espace 1e5/1e3 = 100.0 — l'espace est LINÉAIRE), lattice k = ceil(√n) (10/15/40 à n = 100/200/1600, paires(1600) = 1279200 — le mur que le curseur du labo fait vivre). Côté profilage : profil(f) + ncalls_de(stats, nom) (somme des nc PAR NOM, agnostique du filename <exec>/<string>) — témoins DÉTERMINISTES : boucle→inter ×12 → inter = 12, boucle = 1 ; externe→milieu ×3→inter ×2 → 6/3/1 ; somme des doublons 7 = 3+4 ; les temps tottime/cumtime sont BRUITÉS et jamais ancrés. Côté parallélisme : honnêteté mesurée — le bac-à-sable WebAssembly refuse threads et processus (sondes : RuntimeError « can't start new thread », OSError Errno 52), la leçon enseigne le CONTRAT (partage/recolle/compte) et le MODÈLE de coût (temps_parallele(10.0, 5, 0.0) = 2.0, (9.0, 3, 0.5) = 3.5, (10.0, 5, 6.0) = 8.0 — le surcoût mange le gain). La simulation lourde du chapitre (défi + labo) est le problème N-corps 2D du Ch. 7 remis au travail : état initial en LATTICE carrée (k = ceil(√n), espacement 1.0, positions (col − (k−1)·0.5), vitesses patterns entiers ×0.02 (((i·7)%5)−2 / ((i·11)%5)−2), masses 1.0 + 0.25·(i%4) — AUCUNE fonction trigonométrique), force adoucie G·m·d/(r²+eps²)^{3/2} avec dt = 0.05, G = 0.5, eps² = 2.0, Euler symplectique SYNCHRONE (toutes les accélérations depuis les positions courantes, puis v += a·dt, puis x += v·dt) — dynamique BORNÉE mesurée (vmax glissante de la trajectoire = 12.262928979408052, vmax finale à la 600ᵉ étape = 7.928189996541693 — convention du noyau du labo, max à la dernière étape, dérive d'énergie ≈ 0.24 %). Ancres du noyau : n = 200, E(0) = −3227.3024901974995, E(1 pas) = −3228.348572396471, E(10) = −3238.7483556643765, E(100) = −3221.0898765206985 ; TROIS moteurs bit-identiques entre eux (naïf helper-par-paire / plat inliné / symétrie paire-unique) — l'ordre lexicographique des paires (i, j) CONSERVE l'ordre d'accumulation par particule, donc |ΔE| = 0.0 après 100 pas : la symétrie est une optimisation PURE (×2 sur les évaluations, physique identique au bit) ; un bug a été CORRIGÉ par la mesure pendant la calibration (le facteur G·m[j] appliqué au mauvais corps dans la version symétrie : |ΔE| = 0.044 dès 1 pas trahissait une erreur physique). Le mini-défi diagnostic(n=100, p=0.95, s=100, k=8, dt=0.05, pas=10) chaîne les cinq outils sur la simulation canonique et rapporte DIX clés : paires 4950, appels_force 9900 = n·(n−1) (le profil CONFIRME le comptage), amdahl 16.806722689075617, plafond 19.999999999999982, fps 59.99999999999999, morceaux 8, somme_tailles 100, compte_identique True, pas_identique True (moteur spécialisé ≡ moteur naïf AU BIT), energie −1062.417531498597 — miroirs : n=50 → (1225, 2450, −330.5206540112097), s=10 → 6.896551724137929, pas=1 → −1058.4207624525181, k=3 → morceaux 3.",
+  "progression_total": 6,
+  "temps_execution_max_s": 4,
+  "suivant": {
+    "chapitre": 14,
+    "titre": "Simulation quantique à grande échelle",
+    "banniere": "Chapitre 13 validé 🎉 — le diagnostic de performance est complet : le profil CONFIRME la théorie (4950 paires, 9900 appels de force = n·(n−1), le compteur prouve le O(N²)), le gain d'Amdahl promet 16.806722689075617 sous un plafond de 19.999999999999982 (le piège du 1−0.95 flottant), le budget « 60 FPS » vaut honnêtement 59.99999999999999 (1000/60 = 16.666666666666668 ms), le chronométrage tient ses trois règles (PRÉCHAUFFAGE non compté, médiane supérieure du tri, temps jamais ancrés), la spécialisation SUPPRIME le dispatch (ncalls f_carre : 10000 contre 0, même résultat au bit 0.33333333250000036), le partitionnement tient son contrat (recollé == original, compte associatif 46) et la simulation canonique N-corps tourne avec TROIS moteurs bit-identiques (naïf ≡ plat ≡ symétrie : |ΔE| = 0.0 après 100 pas) — énergie −1062.417531498597 après 10 pas à n = 100. Le labo a fait vivre le mur O(N²) en direct : curseur N jusqu'à 1600 (1 279 200 paires), ms/image et FPS mesurés à chaque image, sparkline et ligne budget. Prochaine étape : le Ch. 14 — Simulation quantique à grande échelle."
+  },
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "Mesurer avant d'optimiser",
+      "theorie_html": "<p>On n'optimise pas ce qu'on n'a pas <strong>MESURÉ</strong> — et on ne mesure pas n'importe comment. <code>time.perf_counter()</code> est l'horloge de référence : monotone (elle ne recule jamais) et à haute résolution ; on encadre l'appel par deux lectures et la différence est la durée en <strong>SECONDES</strong>. Le rituel honnête a trois règles. UN : le <strong>PRÉCHAUFFAGE</strong> — un premier appel jetable avant les mesures (imports, caches, interprétation : la première exécution coûte plus cher que les suivantes, on ne la compte pas). DEUX : plusieurs mesures et la <strong>MÉDIANE</strong> — le minimum peut être un coup de chance, la moyenne avale les pics d'interférence ; la médiane est l'élément du milieu du TRI ASCENDANT (supérieure si longueur paire : <code>sorted(xs)[len(xs)//2]</code>). TROIS : la conversion honnête — FPS = 1000/ms, une division <strong>ARITHMÉTIQUE</strong> exacte... qui ne tombe pas rond : 1000/60 = 16.666666666666668 ms de budget, et l'inverse rend 59.99999999999999, PAS 60.0 — le « 60 FPS » est un budget flottant, le traiter comme un entier crée des verdicts faux. Témoin du chapitre : <code>travail_fixe()</code> (une somme de 4000 termes) rend 3999000.0 — le RÉSULTAT est ancré, le TEMPS ne l'est jamais : la structure (nombre d'appels, longueur, positivité) est le contrat, la seconde est l'opinion de la machine.</p>",
+      "consigne": "Implémentez <code>fps_de(ms)</code> — 1000.0/ms — <code>mediane(xs)</code> — sorted(xs)[len(xs)//2] — et <code>chrono_complet(f, reps=3)</code> — UN appel de préchauffage NON compté, puis <code>reps</code> mesures à perf_counter, rend le dict {\"mesures\", \"min\", \"mediane\", \"fps\"} (min = min des mesures, mediane = médiane supérieure, fps = fps_de de la médiane). Le témoin <code>travail_fixe()</code> est fourni.",
+      "depart": "../content/lecons/ch13_l1_depart.py",
+      "harness": "../content/lecons/ch13_l1_tests.py",
+      "hints": [
+        "Indice 1 : chrono_complet(f, reps) : f() une première fois SANS rien mesurer (préchauffage) ; puis mesures = [] ; for _ in range(reps) : t0 = time.perf_counter() ; f() ; mesures.append(time.perf_counter() - t0) — le compteur d'appels doit afficher reps+1.",
+        "Indice 2 : mediane(xs) : t = sorted(xs) ; return t[len(t)//2] — pour une longueur PAIRE c'est l'élément SUPÉRIEUR (4.0, 1.0, 3.0, 2.0 → 3.0) : fixez la convention, elle est ancrée.",
+        "Indice 3 : fps_de(ms) : return 1000.0 / ms — ne RONDISSEZ pas : 1000.0/60.0 = 16.666666666666668 et l'inverse rend 59.99999999999999 ; le « 60 FPS » est un budget flottant, le verdict du labo en tient compte."
+      ],
+      "sources": [
+        {
+          "id": "r.py-time",
+          "role": "time.perf_counter : l'horloge monotone à haute résolution qui ne recule jamais — l'outil du chrono honnête, et l'analogue de performance.now() du labo (EN, reformulé)"
+        },
+        {
+          "id": "r.wiki-optimisation",
+          "role": "L'optimisation comme COMPROMIS et l'optimisation prématurée : mesurer avant de réécrire, optimiser ce que la mesure désigne (FR, reformulé)"
+        },
+        {
+          "id": "r.scilectures",
+          "role": "Le chapitre « Optimizing code » : chronométrer (timeit) avant d'optimiser, la convention du min et de la répétition (EN, reformulé)"
+        }
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "Complexité : compter les opérations",
+      "theorie_html": "<p>Le coût d'un algorithme se compte en <strong>OPÉRATIONS</strong>, pas en secondes — les secondes dépendent de la machine, les comptes non. Le noyau N-corps du chapitre (lattice de n corps, chaque corps attiré par les autres) coûte une évaluation de force PAR PAIRE : n·(n−1)/2 paires uniques — 100 → 4950, 200 → 19900, 1000 → 499500. Le moteur naïf du labo évalue CHAQUE paire DEUX fois ((i, j) puis (j, i)) : n·(n−1) évaluations, 9900 à n = 100, ratio 2.0 EXACT. La signature expérimentale du grand O : le <strong>FACTEUR DE CROISSANCE</strong> f(2n)/f(n) — ×2 sur un doublement = linéaire O(N), ×4 = quadratique O(N²) : paires(2000)/paires(1000) = 4.002002002002002 (le terme −n devient négligeable mais laisse une trace mesurable). L'autre axe est l'<strong>ESPACE</strong> : cinq tableaux de n flottants (x, y, vx, vy, m) à 8 octets chacun — poids_octets(n) = n·8, 8000 octets à n = 1000, EXACTEMENT <code>np.zeros(1000).nbytes</code> : l'espace est LINÉAIRE (ratio 100.0 entre 1e5 et 1e3 points). Et le lattice de départ tient dans un carré de k·k cases avec k = ceil(√n) : 10, 15, 40 cases de côté à n = 100, 200, 1600 — à N = 1600 le labo affiche paires(1600) = 1 279 200 : LE MUR que le curseur fait vivre.</p>",
+      "consigne": "Implémentez <code>paires(n)</code> — n·(n−1)//2 — <code>paires_directes(n)</code> — n·(n−1) — <code>facteur_croissance(compte, n)</code> — compte(2·n)/compte(n) en flottant — et <code>poids_octets(n)</code> — n·8.",
+      "depart": "../content/lecons/ch13_l2_depart.py",
+      "harness": "../content/lecons/ch13_l2_tests.py",
+      "hints": [
+        "Indice 1 : paires(n) : return n * (n - 1) // 2 — la division EST entière (//) : 4950 est un int, pas un float ; le labo affiche ce nombre à côté du curseur N.",
+        "Indice 2 : facteur_croissance(compte, n) : return compte(2 * n) / compte(n) — division FLOTTANTE (/) cette fois : le facteur est un ratio ; paires(2000)/paires(1000) = 4.002002002002002, pas 4.0 pile — le −n laisse une trace.",
+        "Indice 3 : poids_octets(n) : return n * 8 — cinq tableaux float64 (x, y, vx, vy, m) de n cases à 8 octets : np.zeros(1000).nbytes confirme 8000 — l'espace est linéaire, le temps ne l'est pas."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-complexite",
+          "role": "Le coût comme FONCTION DE LA TAILLE : en temps (le nombre d'opérations, pas les secondes) et en espace (la mémoire, le poids des tableaux) (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-landau",
+          "role": "Le grand O comme ORDRE DE GRANDEUR : on jette les constantes, le facteur f(2n)/f(n) est la signature expérimentale du O (FR, reformulé)"
+        },
+        {
+          "id": "r.compphysics",
+          "role": "Le coût des codes de physique : vectorisation vs boucles, la mémoire des grands tableaux (EN, reformulé)"
+        }
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "Le profilage",
+      "theorie_html": "<p>Où le temps passe-t-il VRAIMENT ? On ne devine pas — on <strong>PROFILE</strong>. Le bac-à-sable contient un vrai profileur : <code>cProfile.Profile()</code> + <code>enable()</code>/<code>disable()</code> + <code>pstats.Stats</code> (sonde exécutée AVANT rédaction : un témoin à 12 appels internes rapporte ncalls = 12 exactement). Le profil compte, PAR FONCTION, les appels (cc, nc) et le temps (tottime, cumtime) — et la partie DÉTERMINISTE est le <strong>COMPTEUR</strong> : <code>ncalls_de(stats, nom)</code> somme les nc de TOUTES les entrées portant CE NOM de fonction (agnostique du fichier : <code>&lt;exec&gt;</code> dans le sandbox, <code>&lt;string&gt;</code> ailleurs). Témoins du chapitre : une boucle qui appelle inter() 12 fois → inter = 12, boucle = 1 ; un arbre externe → milieu (×3) → inter (×2) → inter = 6, milieu = 3, externe = 1 — l'arbre d'appels se lit du plus profond au plus haut, et une fonction appelée depuis DEUX endroits additionne ses compteurs (3 + 4 = 7). Les temps, eux, sont BRUITÉS : ils changent d'une machine à l'autre, d'une exécution à l'autre — on ne les ancre JAMAIS (la structure du tuple (cc, nc, tt, ct, cb) est le contrat : tt ≥ 0, ct ≥ 0). La règle du chapitre : le profil DÉSIGNE le coupable (la fonction la plus appelée), l'optimisation vise LUI, et on re-vérifie le résultat.</p>",
+      "consigne": "Implémentez <code>profil(f)</code> — cProfile.Profile(), enable(), f(), disable(), rend pstats.Stats — et <code>ncalls_de(stats, nom)</code> — la SOMME des nc des entrées dont le nom de fonction == nom. Les témoins <code>inter</code>, <code>boucle</code>, <code>milieu</code>, <code>externe</code> sont fournis.",
+      "depart": "../content/lecons/ch13_l3_depart.py",
+      "harness": "../content/lecons/ch13_l3_tests.py",
+      "hints": [
+        "Indice 1 : profil(f) : pr = cProfile.Profile() ; pr.enable() ; f() ; pr.disable() ; return pstats.Stats(pr) — le pstats.Stats habille le profileur : c'est LUI qu'on interroge.",
+        "Indice 2 : ncalls_de(stats, nom) : total = 0 ; for (fichier, ligne, fn), (cc, nc, tt, ct, cb) in stats.stats.items() : if fn == nom : total += nc ; return total — le NOM de la fonction (3e élément de la clé), PAS le fichier : <exec> ici, <string> ailleurs.",
+        "Indice 3 : NE TESTEZ JAMAIS une valeur de tottime ou cumtime : elles changent à chaque machine — la partie honnête du profil est le COMPTEUR nc ; les temps servent à TRIER les suspects, pas à ancrer."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-profilage",
+          "role": "Mesurer OÙ le temps passe AU LIEU de deviner : le profileur compte les appels et le temps par fonction (FR, reformulé)"
+        },
+        {
+          "id": "r.py-profile",
+          "role": "cProfile/pstats : les compteurs d'appels (ncalls) par fonction — la partie DÉTERMINISTE du profil, celle qui s'ancre (EN, reformulé)"
+        },
+        {
+          "id": "r.scilectures",
+          "role": "Le profil guide l'optimisation : timeit, cProfile, trier les suspects par temps cumulé (EN, reformulé)"
+        }
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "La loi d'Amdahl et la spécialisation",
+      "theorie_html": "<p>Avant de promettre un gain, <strong>CALCULEZ</strong>-le. La loi d'Amdahl : si la fraction p du temps est parallélisable avec un facteur s, le speedup total est S = 1/((1−p) + p/s) — ×100 sur 95 % du code ne donne que 16.806722689075617, et le <strong>PLAFOND</strong> 1/(1−p) vaut... 19.999999999999982, PAS 20.0 : le 1−0.95 flottant vaut 0.050000000000000044 et laisse sa trace (le plafond est un mur flottant, le traiter comme un entier menteur = verdicts faux). amdahl(0.0, 4) = 1.0 EXACT : rien à paralléliser, aucun gain. La deuxième moitié de la leçon touche la <strong>MÉCANIQUE du JIT</strong> (compilation à la volée, type Numba — NON exécutable dans le bac-à-sable WebAssembly, documenté) : un compilateur JIT SPÉCIALISE les fonctions chaudes sur les types réellement observés, ce qui SUPPRIME le dispatch. En version à la main : <code>integrale_generic(f, n)</code> appelle f à CHAQUE itération (n appels de dispatch), <code>integrale_specialisee(n)</code> code x·x EN LIGNE (ZÉRO appel) — les deux rendent 0.33333333250000036, IDENTIQUE AU BIT (array_equal), et le profil tranche : ncalls de f_carre = 10000 sous le générique contre 0 sous la spécialisée. Même résultat, n appels de dispatch contre zéro : c'est ÇA, la spécialisation.</p>",
+      "consigne": "Implémentez <code>amdahl(p, s)</code> — 1.0/((1.0−p) + p/s) — <code>plafond_amdahl(p)</code> — 1.0/(1.0−p) — et <code>integrale_specialisee(n)</code> — x² CODÉ EN LIGNE (aucun appel de fonction) sur [0, 1] au point milieu. <code>integrale_generic(f, n)</code>, <code>f_carre</code>, <code>profil</code> et <code>ncalls_de</code> sont fournis (recopiés des leçons 1-3).",
+      "depart": "../content/lecons/ch13_l4_depart.py",
+      "harness": "../content/lecons/ch13_l4_tests.py",
+      "hints": [
+        "Indice 1 : amdahl(p, s) : return 1.0 / ((1.0 - p) + p / s) — respectez l'ORDRE : (1.0 − p) d'abord, p/s ensuite, SOMME au dénominateur ; amdahl(0.0, 4) = 1.0 pile (rien à paralléliser).",
+        "Indice 2 : plafond_amdahl(p) : return 1.0 / (1.0 - p) — NE RONDISSEZ pas : 1.0 − 0.95 = 0.050000000000000044 en flottant, le plafond rend 19.999999999999982 — le « 20.0 » de la règle à calcul est un mensonge que le test refuse.",
+        "Indice 3 : integrale_specialisee(n) : COPIEZ le corps d'integrale_generic et remplacez f(x) par x * x EN LIGNE — zéro appel de fonction ; le profil doit afficher ncalls f_carre == 0 sous la spécialisée (10000 sous la générique)."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-amdahl",
+          "role": "S = 1/((1−p)+p/s) et le plafond 1/(1−p) : le gain se CALCULE avant de se promettre — ×100 sur 95 % ne donne que ~16.8 (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-jit",
+          "role": "Le JIT compile PENDANT l'exécution et spécialise les fonctions chaudes sur les types observés — ce qui supprime le dispatch (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-numba",
+          "role": "Numba : le décorateur @njit compile une fonction NumPy vers du code machine — présenté, non exécutable dans le sandbox WASM (documenté) (FR, reformulé)"
+        },
+        {
+          "id": "r.numba",
+          "role": "La doc officielle du compilateur : @njit, la spécialisation par types, parallel=True — le prolongement réel de la mécanique enseignée à la main (EN, reformulé)"
+        }
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "Paralléliser : le contrat de partitionnement",
+      "theorie_html": "<p>Le parallélisme par données, c'est COUPER le travail en morceaux indépendants, traiter les morceaux en même temps, <strong>RECOLLER</strong>. Mais avant la mécanique (threads, processus — le <strong>GIL</strong> de CPython interdit le parallélisme CPU par threads, et le bac-à-sable WebAssembly le CONFIRME brutalement : sondes exécutées avant rédaction, <code>threading.Thread().start()</code> → RuntimeError « can't start new thread », <code>multiprocessing.Process().start()</code> → OSError Errno 52), il y a le <strong>CONTRAT</strong> : recollé(partagé(xs, k)) == xs AU BIT. Le partage : n = 100 en k = 8 → tailles [13, 13, 13, 13, 12, 12, 12, 12] — base = n//k pour tous, +1 pour les n % k PREMIERS ; 100/7 → [15, 15, 14, 14, 14, 14, 14] ; 3 éléments en 5 morceaux → [1, 1, 1, 0, 0] (des morceaux VIDES, jamais une erreur). Le contrat se vérifie au COMPTE : les comptes entiers sont <strong>ASSOCIATIFS</strong> — compter les v &gt; 0 de la liste fixe (((i·7)%13)−6) donne 46 séquentiel, 46 par 8 morceaux, 46 par 13. Et le modèle de coût : temps_parallele = t_seq/k + surcout — 10.0/5 morceaux sans surcoût → 2.0, 9.0/3 avec 0.5 → 3.5, et un surcoût de 6.0 MANGE le gain (8.0 au lieu de 2.0) : le surcoût (démarrage, communication, recollage) peut tout avaler. La leçon enseigne le CONTRAT et le MODÈLE, pas la mécanique OS — inexistante ici, documentée.</p>",
+      "consigne": "Implémentez <code>partage(xs, k)</code> — base = n//k, +1 pour les n % k premiers morceaux, découpage séquentiel — <code>recolle(morceaux)</code> — extension dans l'ordre — <code>compte_seuil_par_morceaux(xs, seuil, k)</code> — compte de v &gt; seuil morceau par morceau — et <code>temps_parallele(t_seq, k, surcout)</code> — t_seq/k + surcout. La liste fixe <code>xs_fixe</code> est fournie.",
+      "depart": "../content/lecons/ch13_l5_depart.py",
+      "harness": "../content/lecons/ch13_l5_tests.py",
+      "hints": [
+        "Indice 1 : partage(xs, k) : n = len(xs) ; base = n // k ; rest = n % k ; p = 0 ; for c in range(k) : taille = base + (1 if c < rest else 0) ; morceaux.append(xs[p : p + taille]) ; p += taille — le +1 va aux PREMIERS morceaux, l'ordre est préservé.",
+        "Indice 2 : recolle(morceaux) : out = [] ; for m in morceaux : out.extend(m) ; return out — la CONCATÉNATION dans l'ordre : recollé(partagé(xs, k)) == xs est LE contrat, au bit.",
+        "Indice 3 : temps_parallele(t_seq, k, surcout) : return t_seq / k + surcout — le surcoût s'AJOUTE au temps partagé ; 10.0/5 + 6.0 = 8.0 : le gain tombe de ×5 à ×1.25 — mesurer le surcoût AVANT de promettre."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-gil",
+          "role": "Le GIL de CPython interdit à deux threads d'exécuter du bytecode EN MÊME TEMPS : le parallélisme CPU passe par des processus — et le sandbox WASM refuse les deux (sondes documentées) (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-parallelisme",
+          "role": "Le parallélisme par DONNÉES : des morceaux indépendants (embarrassingly parallel) — le cas où couper est trivial, à condition de tenir le contrat (FR, reformulé)"
+        },
+        {
+          "id": "r.py-multiprocessing",
+          "role": "« Process-based parallelism » : le contournement du GIL par des processus — cité, refusé à l'exécution dans le sandbox (OSError 52, sondé) (EN, reformulé)"
+        },
+        {
+          "id": "r.compphysics",
+          "role": "Le parallélisme des codes de physique : découper la grille, recoller les bords (EN, reformulé)"
+        }
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Le diagnostic de performance complet",
+    "theorie_html": "<p>Tout le chapitre tient dans <strong>UN appel</strong>. <code>diagnostic(n=100, p=0.95, s=100, k=8, dt=0.05, pas=10)</code> construit la simulation canonique du chapitre (lattice N-corps, dt = 0.05, G = 0.5, eps² = 2.0), la PROFILE, compte sa complexité, calcule les gains promis, tient le contrat de partitionnement et la spécialisation — et rapporte le TOUT en DIX clés. Les dix cases racontent UN diagnostic. Défaut : paires = 4950, appels_force = 9900 — le profil d'UN pas compte EXACTEMENT n·(n−1) = 100·99 appels d'accel_pair : le compteur CONFIRME la théorie O(N²) du double comptage (paires·2 = appels_force) ; amdahl = 16.806722689075617 sous le plafond 19.999999999999982 (le PIÈGE du 1−0.95 flottant) ; fps = 59.99999999999999 — la conversion honnête du budget « 60 FPS » (une CONVERSION, pas une mesure) ; morceaux = 8, somme_tailles = 100, compte_identique = True (les comptes entiers sont associatifs) ; pas_identique = True — le moteur spécialisé (inliné) suit le moteur naïf AU BIT, énergie pour énergie ; energie = −1062.417531498597 après 10 pas (Euler symplectique synchrone). Les miroirs : n = 50 → paires 1225, appels_force 2450, energie −330.5206540112097 (le mur O(N²) à l'échelle −4) ; s = 10 → amdahl 6.896551724137929 (le facteur règle le gain) ; pas = 1 → energie −1058.4207624525181 (la trajectoire dépend du pas, le DIAGNOSTIC reste) ; k = 3 → morceaux 3 avec somme_tailles 100 et compte_identique inchangés (le contrat est invariant au k). Le profil tourne sur un état JETABLE : il ne touche pas la trajectoire ancrée.</p>",
+    "consigne": "Recopiez des leçons 1-5 : <code>fps_de</code>, <code>mediane</code>, <code>paires</code>, <code>paires_directes</code>, <code>profil</code>, <code>ncalls_de</code>, <code>amdahl</code>, <code>plafond_amdahl</code>, <code>partage</code>, <code>recolle</code>, <code>compte_seuil_par_morceaux</code>, <code>temps_parallele</code> ; implémentez le noyau canonique N-corps — <code>etat_initial(n)</code> (lattice carrée k = ceil(√n), espacement 1.0, positions (col − (k−1)·0.5), vx = 0.02·(((i·7)%5)−2), vy = 0.02·(((i·11)%5)−2), m = 1.0 + 0.25·(i%4)), <code>accel_pair(x, y, m, i, j)</code> (dx, dy, r² = dx²+dy²+eps², inv3 = 1/(r²·√r²), f = G·m[j]·inv3, rend (f·dx, f·dy)), <code>pas_naif(...)</code> (accels dans scratch REMIS À ZÉRO, Euler symplectique SYNCHRONE : v += a·dt puis x += v·dt), <code>pas_specialise(...)</code> (arithmétique INLIGNÉE, même association — doit rester IDENTIQUE au bit), <code>energie(...)</code> (Σ½mv² − Σ_{i&lt;j} G·m[i]·m[j]/√(r²+eps²)) — et <code>diagnostic(...)</code> qui rend le dictionnaire de DIX clés : paires, appels_force (ncalls du profil d'UN pas == n·(n−1)), amdahl, plafond, fps (la conversion fps_de(1000.0/60.0)), morceaux (k), somme_tailles (== n), compte_identique (bool), pas_identique (bool), energie.",
+    "depart": "../content/lecons/ch13_defi_depart.py",
+    "harness": "../content/lecons/ch13_defi_tests.py",
+    "hints": [
+      "Indice 1 : diagnostic(...) : d'abord la trajectoire ANCRÉE : x, y, vx, vy, m = etat_initial(n) ; for _ in range(pas) : pas_naif(x, y, vx, vy, m, n, dt) ; e = energie(...) — ensuite le PROFIL sur un état JETABLE : xa, ya, ... = etat_initial(n) ; pr.enable() ; pas_naif(jetable...) ; pr.disable() ; appels_force = ncalls_de(pstats.Stats(pr), \"accel_pair\") — le profil ne touche pas la trajectoire.",
+      "Indice 2 : pas_identique : deux états FRAIS (deux etat_initial(n)), l'un passe `pas` pas avec pas_naif, l'autre avec pas_specialise, puis energie(...) des deux == AU BIT — l'ordre lexicographique des paires conserve l'accumulation : l'inlinage est une optimisation pure.",
+      "Indice 3 : fps = fps_de(1000.0/60.0) = 59.99999999999999 — c'est une CONVERSION du budget, pas une mesure : le temps du diagnostic n'est jamais ancré, seuls le compteur du profil et la division le sont."
+    ],
+    "sources": [
+      {
+        "id": "r.wiki-amdahl",
+        "role": "Le gain promis SOUS le plafond : le diagnostic le calcule (16.806722689075617 / 19.999999999999982) avant de le promettre (FR, reformulé)"
+      },
+      {
+        "id": "r.wiki-complexite",
+        "role": "Compter les opérations AVANT de mesurer : le mur O(N²) — paires 4950, appels_force 9900, confirmés par le profil (FR, reformulé)"
+      },
+      {
+        "id": "r.wiki-profilage",
+        "role": "Le profil DÉSIGNE le coupable : le compteur ncalls est la vérité, la seconde est l'opinion (FR, reformulé)"
+      }
+    ]
+  }
+}

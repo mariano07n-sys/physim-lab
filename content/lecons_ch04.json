@@ -1,0 +1,121 @@
+{
+  "chapitre": 4,
+  "titre": "Calcul numérique vectorisé",
+  "objectif": "À la fin du chapitre : remplacer une boucle for par une opération vectorisée NumPy, appliquer les règles de broadcasting, économiser les allocations temporaires (out=), chronométrer honnêtement avec time.perf_counter, et prouver le gain de vitesse en chiffres via un duel des implémentations.",
+  "duree_estimee": "≈ 1 h 55",
+  "progression_total": 6,
+  "temps_execution_max_s": 12,
+  "labo_type": "benchmark",
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "La boucle qui coûte",
+      "theorie_html": "<p>Une boucle <code>for</code> Python exécute chaque itération <em>dans l'interpréteur</em> : lire l'objet, vérifier son type, encapsuler le flottant, additionner… des dizaines de nanosecondes <em>par élément</em>. NumPy lance <strong>une seule</strong> routine C sur le tableau contigu : le même calcul est souvent 50 à 200 × plus rapide. L'objectif du chapitre : écrire ce calcul vectorisé UNE fois, sans boucle :</p><p>$$s = \\sum_k x_k^2 \\quad \\rightarrow \\quad \\texttt{s = np.sum(xs * xs)}.$$</p><p>Deux règles à poser d'emblée : (1) les opérations vectorisées <strong>allouent</strong> leur résultat (<code>xs * xs</code> crée un tableau temporaire) — sujet de la leçon 3 ; (2) la vectorisation supprime le coût d'interpréteur, <strong>pas</strong> la complexité algorithmique. Piège d'honnêteté : le ratio de vitesse s'<em>observe</em> au labo, il ne se <em>note</em> pas dans un test (une machine chargée pervertit tout seuil).</p>",
+      "consigne": "Implémentez <code>carres_boucle(xs)</code> (une boucle <code>for</code>) et <code>carres_vect(xs)</code> (une seule expression NumPy). La suite vérifie les valeurs ; la preuve de vitesse se lira au labo du chapitre.",
+      "depart": "../content/lecons/ch4_l1_depart.py",
+      "harness": "../content/lecons/ch4_l1_tests.py",
+      "sources": [
+        {"id": "r.numpy-basics", "role": "Opérations vectorisées sur tableaux (référence principale)"},
+        {"id": "r.pdsh", "role": "Comparaison boucle vs NumPy (chapitre « Speed of NumPy »)"},
+        {"id": "r.scilectures", "role": "Précision et ordres de grandeur en pratique"}
+      ],
+      "hints": [
+        "Indice 1 : s = 0.0 puis for x in xs : s += x * x — renvoie s ; le s doit être initialisé AVANT la boucle.",
+        "Indice 2 : la version vectorisée tient en UNE expression : np.sum(xs * xs) (ou np.dot(xs, xs)).",
+        "Indice 3 : np.sum d'un tableau vide vaut 0.0 — ne faites pas de test if xs : (crash sur un tableau multi dimensions)."
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "Broadcasting : la règle des tailles",
+      "theorie_html": "<p>Les opérations NumPy définissent une règle d'appariement des <strong>shapes</strong>, alignées <em>par la droite</em> : chaque dimension est compatible si elle vaut le même nombre, ou si l'une vaut <strong>1</strong> — elle se « diffuse » alors. Deux usages quotidiens :</p><ul><li>centrer une grille : <code>g − g.mean(axis=0)</code> — la moyenne (M,) diffuse sur les N rangées ;</li><li>ajouter un profil à chaque rangée : <code>g + v[None, :]</code> — <code>v</code> devient (1, M) par <code>np.newaxis</code>.</li></ul><p>Une forme incompatible <strong>lève une erreur <code>ValueError</code></strong> — ce n'est pas un bug à contourner, c'est le contrat : la règle pousse à écrire les tailles juste. Conséquence physique : <em>aucune boucle</em> sur les rangées ou colonnes d'un tableau 2D.</p>",
+      "consigne": "Implémentez <code>centrer_colonnes(g)</code> et <code>ajouter_profils(g, v)</code> — une expression chacun. La suite vérifie les valeurs via un oracle à boucles, la forme incompatible doit lever une erreur.",
+      "depart": "../content/lecons/ch4_l2_depart.py",
+      "harness": "../content/lecons/ch4_l2_tests.py",
+      "sources": [
+        {"id": "r.numpy-bcast", "role": "Règles de broadcasting (référence principale)"},
+        {"id": "r.numpy-basics", "role": "Axes, reshape, shapes en pratique"}
+      ],
+      "hints": [
+        "Indice 1 : g.mean(axis=0) renvoie un tableau (M,) ; la soustraction g − moyenne diffuse automatiquement sur les rangées.",
+        "Indice 2 : v[None, :] transforme (M,) en (1, M) — il se diffuse exactement sur les N rangées, sans boucle.",
+        "Indice 3 : (4, 3) + (4,) est incompatible (alignement à droite : 3 ≠ 4). L'erreur ValueError « operands could not be broadcast together » est le comportement attendu."
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "Allocation : les temporaires",
+      "theorie_html": "<p>Chaque expression NumPy alloue son résultat. La chaîne du pas de diffusion (Ch. 3, leçon 4) alloue <strong>4 tableaux temporaires par pas</strong> — pour 10⁶ points et 400 pas, des milliards d'écritures. Trois gestes de l'habitué :</p><ul><li><code>np.empty(n)</code> / <code>np.empty_like(a)</code> : pré-allouer (non initialisé) ;</li><li><code>np.add(a, b, out=c)</code> : écrire directement dans un buffer existant ;</li><li><code>a += b</code> : additionner <em>in-place</em> (attention à l'aliasing : le membre droit est évalué ENTIÈREMENT avant — le pas de diffusion reste correct).</li></ul><p>Leçon parfois décevante, mais importante : on ne peut pas éviter un temporaire pour <code>r·(u[2:] − 2u + u[:-2])</code> avec <code>+=</code> seul — ce qu'on évite, c'est <em>réallouer</em> le buffer de sortie à chaque appel.</p>",
+      "consigne": "Implémentez <code>ajoute(a, b, out=None)</code> : si <code>out</code> est fourni, écrire dedans via <code>np.add(a, b, out=out)</code> et renvoyer <strong>out lui-même</strong> ; sinon allouer avec <code>np.empty_like(a)</code>.",
+      "depart": "../content/lecons/ch4_l3_depart.py",
+      "harness": "../content/lecons/ch4_l3_tests.py",
+      "sources": [
+        {"id": "r.numpy-basics", "role": "np.empty_like, paramètre out (référence principale)"},
+        {"id": "r.scilectures", "role": "Gestion mémoire et chaînes d'opérations"},
+        {"id": "r.pdsh", "role": "Compréhension des allocations NumPy en pratique"}
+      ],
+      "hints": [
+        "Indice 1 : c = np.empty_like(a) alloue un buffer de la même forme ET du même dtype, sans l'initialiser.",
+        "Indice 2 : np.add(a, b, out=c) écrit le résultat directement dans c — et le renvoie.",
+        "Indice 3 : return out — ne recalculez pas np.add une deuxième fois : un seul appel suffit."
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "Chronométrer honnêtement",
+      "theorie_html": "<p>Mesurer mal est pire que ne pas mesurer : un résultat faux <strong>décide</strong> mal. Les quatre règles du benchmark honnête, appliquées tout au long du parcours :</p><ol><li><strong>préchauffer</strong> : l'appel charge les caches/imports — on l'exécute et on ne le COMPTE PAS ;</li><li><strong>répéter</strong> : jamais une seule mesure — risque d'interruption système, collecte GC… ;</li><li><strong>garder une taille assez grande</strong> : le bruit de résolution (~1 µs) reste négligeable devant un temps ≥ 1 ms ;</li><li><strong>comparer le même volume de travail</strong> : mêmes tailles, mêmes données, allocation du tableau <em>hors</em> chrono.</li></ol><p>L'horloge : <code>time.perf_counter()</code> — horloge <strong>monotone</strong> haute résolution (jamais <code>time.time</code>, qui peut reculer). En sortie : la <strong>liste des temps</strong> ; l'appelant choisit min ou médiane.</p>",
+      "consigne": "Implémentez <code>chrono(f, reps=3)</code> : préchauffage (1 appel, non compté) puis <code>reps</code> mesures en liste. La suite vérifie le COMPTE d'appels via une closure — aucune assertion de vitesse (ce serait injuste).",
+      "depart": "../content/lecons/ch4_l4_depart.py",
+      "harness": "../content/lecons/ch4_l4_tests.py",
+      "sources": [
+        {"id": "r.py-time", "role": "time.perf_counter, horloge monotone (référence principale)"},
+        {"id": "r.compphysics", "role": "Méthodologie de mesure et de comparaison de performance"}
+      ],
+      "hints": [
+        "Indice 1 : un appel f() AVANT la boucle (préchauffage, non compté), puis le motif t0 = time.perf_counter() ; f() ; t1 = time.perf_counter() ; temps.append(t1 − t0) répété reps fois.",
+        "Indice 2 : renvoie la LISTE des temps — ni leur somme, ni leur moyenne.",
+        "Indice 3 : cas aux bornes : reps doit rester exactement le nombre de mesures — ni un de plus, ni un de moins."
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "La matrice qui remplace la boucle",
+      "theorie_html": "<p>Le pas de diffusion a une forme matricielle exacte (leçon 5 du Ch. 3) : $u_{\\text{int}}^{m+1} = (I + rA)\\, u_{\\text{int}}^{m}$. NumPy l'exécute en <strong>une seule opération C</strong> : <code>G @ u[1:-1]</code> — pas de boucle Python, pas de slicing à composer. Deux leçons d'honnêteté :</p><ol><li>les bords restent figés : la matrice agit sur les $J-2$ points intérieurs, on recopie $u_0$ et $u_{J-1}$ ;</li><li><strong>la vectorisation ne remplace pas l'analyse algorithmique</strong> : le produit matrice-vecteur coûte $O(J^2)$ par pas quand le schéma stride coûte $O(J)$ — à $J = 1000$, la « belle » matrice est ~1000 × plus lente PAR PAS (le gain C/Python la sauve…) et $O(J^2)$ mémoire. Dilemme exact du Ch. 9 (matrices creuses).</li></ol><p>Précision honnête : la forme G = I + rA correspond au cas Dirichlet <em>homogène</em> (bords figés à zéro, celui du passage du ch. 3) ; avec des bords non nuls, il faut ajouter le terme r·u<sub>bord</sub> aux première et dernière lignes du produit — ta comparaison avec le pas vectorisé est justement là pour le vérifier.</p>",
+      "consigne": "Implémentez <code>pas_matrice(u, r)</code> : <code>G = I + r·matrice_laplacien(J)</code> (recopiez vos leçons 4-5 du Ch. 3), puis <code>v[1:-1] = G @ u[1:-1]</code> avec bords figés. Vérifiez l'égalité contre votre <code>pas_diffusion</code>.",
+      "depart": "../content/lecons/ch4_l5_depart.py",
+      "harness": "../content/lecons/ch4_l5_tests.py",
+      "sources": [
+        {"id": "r.numpy-linalg", "role": "Produit matrice-vecteur @ (réemployé du Ch. 1)"},
+        {"id": "r.fdmbook", "role": "Forme matricielle du pas de diffusion"}
+      ],
+      "hints": [
+        "Indice 1 : G = np.eye(J) + r * matrice_laplacien(J) où J = u.size − 2 — les bords ne sont PAS dans la matrice.",
+        "Indice 2 : v = u.copy() d'abord, puis v[1:-1] = G @ u[1:-1] — les bords restent ceux de u.",
+        "Indice 3 : à r = 0, G = I : le pas est une identité, un premier test facile (np.array_equal)."
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Mini-défi : Le duel des implémentations",
+    "theorie_html": "<p>Tu as maintenant les trois implémentations — boucle Python (l'interpréteur), opération vectorisée (routine C, avec temporaire), produit scalaire <code>np.dot</code> (BLAS fusionné, sans temporaire). Il reste à en faire la <strong>preuve chiffrée</strong>, avec la méthode honnête de la leçon 4.</p><p>Le <strong>ratio</strong> est le chiffre qui compte : s'il tombe sous ~2, c'est le symptôme d'une erreur de méthode (allocation du tableau test chronométrée, tailles différentes, pas de préchauffage) — pas un défaut de NumPy. La physique : la boucle dépense l'interpréteur pour chaque élément ; les deux variantes NumPy délèguent à une routine C ; <code>np.dot</code> délègue même à une routine BLAS fusionnée. Attends-toi à 50-200 × — la suite exige seulement ratio ≥ 1.5 pour que la mesure reste vraie sur toutes les machines.</p>",
+    "consigne": "Recopie <code>chrono</code> (leçon 4), remplis les trois noyaux (grille imposée N_DUEL = 200 000, allouée UNE fois hors chrono), remplis <code>duel</code> = temps min sur 3 mesures + ratio. Ce défi débloque le chapitre 5.",
+    "depart": "../content/lecons/ch4_defi_depart.py",
+    "harness": "../content/lecons/ch4_defi_tests.py",
+    "sources": [
+      {"id": "r.py-time", "role": "perf_counter, préchauffage, répétitions (référence principale)"},
+      {"id": "r.pdsh", "role": "Le duel boucle / vectorisé en pratique"},
+      {"id": "r.compphysics", "role": "Méthodologie de comparaison des implémentations"}
+    ],
+    "hints": [
+      "Indice 1 : xs = np.arange(1.0, N_DUEL + 1.0) partagé par les trois variantes — alloué UNE fois, HORS chronométrage.",
+      "Indice 2 : min(chrono(lambda : duel_boucle(xs), 3)) pour chaque variante — le min élimine les interruptions de fond.",
+      "Indice 3 : ratio = t_boucle / min(t_vect, t_dot) — si tu obtiens ratio < 1, numérateur/dénominateur sont inversés."
+    ]
+  },
+  "suivant": {
+    "chapitre": 5,
+    "titre": "Équations différentielles ordinaires (EDO) et méthode d'Euler",
+    "banniere": "Chapitre 4 validé 🎉 — ton ratio de vitesse peut être dans les dizaines : la vectorisation est un réflexe, pas une magie. Le Chapitre 5 « EDO et méthode d'Euler » arrive avec la prochaine itération du prototype."
+  }
+}

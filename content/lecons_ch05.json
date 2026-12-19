@@ -1,0 +1,124 @@
+{
+  "chapitre": 5,
+  "titre": "ÉDO et méthode d'Euler",
+  "objectif": "À la fin du chapitre : transformer une équation différentielle du premier ordre en un moteur de simulation pas-à-pas (euler_pas, euler_serie), le mettre à l'épreuve sur l'oscillateur harmonique (dérive d'énergie (1 + Δt²)^n exactement par pas) et la chute avec frottement linéaire (vitesse limite m·g/γ, Euler surestime la vitesse), puis chronométrer une chute complète — honnêteté oblige : Euler explicite n'est PAS conservatif.",
+  "duree_estimee": "≈ 2 h 00",
+  "progression_total": 6,
+  "temps_execution_max_s": 12,
+  "labo_type": "euler",
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "Le pas d'Euler",
+      "theorie_html": "<p>Une équation différentielle ordinaire du premier ordre, « dy/dt = f(t, y) », n'est pas une formule : c'est une <strong>règle</strong> (le champ de pentes) plus un point de départ (la condition initiale). Un simulateur avance par <strong>pas</strong> : Euler explicite gèle la pente courante pendant Δt :</p><p>$$y_{n+1} = y_n + \\Delta t\\, f(t_n,\\, y_n).$$</p><p>Deux propriétés posées d'emblée : (1) le pas tient en UNE ligne — et le MÊME code marche pour un nombre (EDO scalaire) et pour un système (y tableau NumPy : l'addition s'applique élément par élément) ; (2) sur f constante le pas est EXACT (la pente ne varie pas : rien à mal capturer). Dès que f varie, le petit bout de courbure raté pendant Δt devient la dérive des leçons suivantes — chiffrable, jamais cachée.</p>",
+      "consigne": "Implémentez <code>euler_pas(f, t, y, dt)</code> — renvoie <code>y + dt * f(t, y)</code> : même nature que y (nombre OU tableau NumPy). La suite vérifie des ancres fermées, pas une opinion.",
+      "depart": "../content/lecons/ch5_l1_depart.py",
+      "harness": "../content/lecons/ch5_l1_tests.py",
+      "sources": [
+        {"id": "r.wiki-euler", "role": "Définition du pas et lecture géométrique (référence principale, FR)"},
+        {"id": "r.mit-1803sc", "role": "Champs de pentes et solutions exactes de référence"},
+        {"id": "r.scilectures", "role": "Conventions NumPy/Python des boucles d'intégration temporelle"}
+      ],
+      "hints": [
+        "Indice 1 : UNE seule ligne — return y + dt * f(t, y) ; sans boucle, sans condition.",
+        "Indice 2 : f reçoit le temps en PREMIER argument : f(t, y). Si y' = 2t semble ignoré, tu as inversé les arguments.",
+        "Indice 3 : le même code marche pour un tableau : y + dt * f(t, y) s'applique élément par élément — rien à écrire de plus pour les systèmes."
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "N pas d'affilée",
+      "theorie_html": "<p>Une simulation, c'est le même pas répété : la série y₀, y₁, …, y<sub>n</sub> (n + 1 valeurs), chaque temps valant t<sub>k</sub> = t₀ + k·Δt :</p><p>$$y_{k+1} = y_k + \\Delta t\\, f(t_k,\\, y_k).$$</p><p>Sur f(t, y) = −y, le pas se factorise : y₊ = (1 − Δt)·y, donc <strong>y_n = y₀·(1 − Δt)^n</strong> — un produit géométrique EXACT, sans approximation au-delà du pas. L'exacte reste y₀·e<sup>−t</sup>, au-dessus : (1 − Δt)^n &lt; e<sup>−nΔt</sup> — Euler décroît trop vite, il réévalue une pente vieillie. C'est le miroir du chapitre : après chaque schéma, on affiche la série exacte à côté. Sur f(t, y) = t (f dépend du temps), la série se somme au trait : y_n = y₀ + Δt²·n(n−1)/2 — l'ordre 1 se voit en gros : à temps fixé, l'erreur s'accumule en Δt.</p>",
+      "consigne": "Implémentez <code>euler_serie(f, y0, dt, n, t0=0.0)</code> — la liste COMPLÈTE, n + 1 valeurs (y₀ compté) ; f reçoit le temps t_k = t₀ + k·Δt. Recopiez votre <code>euler_pas</code> de la leçon 1.",
+      "depart": "../content/lecons/ch5_l2_depart.py",
+      "harness": "../content/lecons/ch5_l2_tests.py",
+      "sources": [
+        {"id": "r.wiki-euler", "role": "Le pas répété n fois, la série de pas (référence principale, FR)"},
+        {"id": "r.mit-1803sc", "role": "Séries exactes miroirs (exponentielle décroissante)"},
+        {"id": "r.scilectures", "role": "Structure de la boucle temporelle en Python/NumPy"}
+      ],
+      "hints": [
+        "Indice 1 : commence la série avec [y0] (ou np.array([y0])) puis boucle n fois : nouvelle_valeur = euler_pas(f, t_k, y_k, dt).",
+        "Indice 2 : le temps donné à f est t0 + k·dt — mis à jour CHAQUE itération, même si f l'ignore.",
+        "Indice 3 : renvoie la LISTE COMPLÈTE (n + 1 valeurs), pas seulement y_n : le labo et la leçon 5 en tirent les courbes."
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "L'oscillateur déraille",
+      "theorie_html": "<p>L'oscillateur harmonique x'' = −ω²x est du <strong>second</strong> ordre — aucune EDO scalaire ne le porte. Le geste : le réécrire comme système du premier ordre couplé, y = (x, v), avec</p><p>$$f(y) = (v,\\ -\\omega^2 x) \\qquad (\\omega = 1 \\text{ ici : } f(y) = (v,\\ -x)).$$</p><p>Euler avance le couple d'un coup : y₊ = y + Δt·f(y) — une multiplication par M = [[1, Δt], [−Δt, 1]]. M tourne légèrement et étire TOUTES les normes du même facteur √(1 + Δt²) : conséquence fermée, l'énergie E = ½(x² + v²) est multipliée EXACTEMENT par (1 + Δt²) à chaque pas :</p><p>$$\\frac{E_n}{E_0} = (1 + \\Delta t^2)^{\\,n}.$$</p><p>Un schéma conservatif garderait E_n/E₀ = 1 : Euler ne l'est pas, et la leçon CHIFFRE le défaut au lieu de le nier — la dérive croît en Δt à temps fixé, le labo la rend spectaculaire. Le remède (Ch. 6, Runge-Kutta) n'a de sens qu'une fois le problème chiffré.</p>",
+      "consigne": "Recopiez <code>euler_pas</code> (leçon 1) — <code>f_osc</code> est fourni dans le départ ; implémentez <code>pas_oscillateur(y, dt)</code> : le pas d'Euler appliqué au système entier y = np.array([x, v]).",
+      "depart": "../content/lecons/ch5_l3_depart.py",
+      "harness": "../content/lecons/ch5_l3_tests.py",
+      "sources": [
+        {"id": "r.mit-1803sc", "role": "Oscillateur harmonique : système, énergie (référence principale)"},
+        {"id": "r.compphysics", "role": "Euler pas-à-pas sur les équations du mouvement ; l'énergie comme diagnostic"},
+        {"id": "r.wiki-sympl", "role": "La dérive d'énergie d'Euler explicite, l'oscillateur comme exemple type"}
+      ],
+      "hints": [
+        "Indice 1 : y est un np.array([x, v]) : euler_pas(f_osc, 0.0, y, dt) avance LES DEUX à la fois.",
+        "Indice 2 : M = np.array([[1, dt], [-dt, 1]]) : le pas d'Euler est exactement M @ y — vérifie-le avec np.linalg.matrix_power.",
+        "Indice 3 : l'énergie E = 0.5*(x*x + v*v) croît à chaque pas d'un facteur (1 + dt²) : ce n'est pas un bug de ta fonction, c'est Euler."
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "La vitesse limite",
+      "theorie_html": "<p>La chute réelle frotte. Pour une traînée <strong>linéaire</strong> (régime visqueux, vitesses lentes), m·v' = m·g − γ·v, soit v' = g − c·v avec c = γ/m ; la vitesse sature à v_lim = g/c = m·g/γ. Sur la série, la forme close est exacte, comme en leçon 2 :</p><p>$$v_n = v_{\\text{lim}}\\,\\bigl(1 - (1 - h)^n\\bigr), \\qquad h = \\Delta t\\, c = \\frac{\\gamma\\,\\Delta t}{m}.$$</p><p>Deux constats d'honnêteté : (1) le plafond v_lim est RESPECTÉ — c'est un point fixe du pas : une fois dessus, l'état y reste ; (2) Euler SURESTIME la vitesse : (1 − h)^n &lt; e<sup>−ct</sup>, donc v_euler(t) &gt; v_exact(t) — la série exacte passe SOUS la série d'Euler. La position, elle, avance avec l'ancienne vitesse (convention du chapitre) : elle prend un retard d'un pas, que la fenêtre du défi assumera sans tricher.</p>",
+      "consigne": "Utilisez les constantes fournies (G_CHUTE = 9.81, C_CHUTE = 0.6 : c = γ/m avec m = 1 kg) ; implémentez <code>pas_chute(v, dt)</code> (un pas) et <code>vitesses_chute(dt, n)</code> (n + 1 valeurs depuis v₀ = 0).",
+      "depart": "../content/lecons/ch5_l4_depart.py",
+      "harness": "../content/lecons/ch5_l4_tests.py",
+      "sources": [
+        {"id": "r.wiki-drag", "role": "Traînée linéaire (régime visqueux) et vitesse limite (référence principale)"},
+        {"id": "r.compphysics", "role": "Intégration d'Euler pas-à-pas des équations du mouvement"},
+        {"id": "r.mit-1803sc", "role": "ODE linéaire du 1er ordre : la référence exponentielle exacte"}
+      ],
+      "hints": [
+        "Indice 1 : un pas : v + dt * (G_CHUTE - C_CHUTE * v) — c'est euler_pas sur un f(t, y) = g − c·v qui ignore t et y.",
+        "Indice 2 : forme close du pas k : v_lim·(1 − (1 − h)^k) avec h = dt·C_CHUTE — un miroir pour vérifier, PAS un raccourci : ta boucle doit retrouver la série seule.",
+        "Indice 3 : vitesses_chute part de v₀ = 0 : la liste commence par 0.0, puis n applications de pas_chute — n + 1 valeurs."
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "L'énergie qui dérive",
+      "theorie_html": "<p>La leçon 3 chiffrait la dérive sur le papier ; ici on la MESURE sur la série, comme le ferait l'inspecteur du labo. La grandeur suivie :</p><p>$$e_k = \\frac{E_k}{E_0} = \\bigl(1 + \\Delta t^2\\bigr)^k, \\qquad E_k = \\tfrac12\\,(x_k^2 + v_k^2),\\;\\; E_0 = 0.5 \\;\\text{(x₀ = 1, v₀ = 0)}.$$</p><p>Deux lectures : (1) la série mesurée épouse la formule fermée à ~1e-14 près — l'écart restant est celui des arrondis flottants, PAS du schéma ; (2) à temps physique fixé (t = 1.5 s, disons), la dérive est plus forte à grand Δt : le compromis « pas fin = coûteux mais fidèle » que le labo explore au curseur. Aucun seuil d'acceptabilité n'est gravé ici : la leçon remet le chiffre exact — (1 + Δt²)^n — entre les mains de qui décidera.</p>",
+      "consigne": "Recopiez <code>pas_oscillateur</code> (leçon 3) ; implémentez <code>serie_energie(dt, n, y0=np.array([1.0, 0.0]))</code> — n + 1 valeurs e_k = E_k/E₀, avec e₀ = 1.0 exactement.",
+      "depart": "../content/lecons/ch5_l5_depart.py",
+      "harness": "../content/lecons/ch5_l5_tests.py",
+      "sources": [
+        {"id": "r.wiki-sympl", "role": "La dérive d'énergie, chiffres en main (référence principale)"},
+        {"id": "r.mit-1803sc", "role": "Oscillateur harmonique, énergie et solution exacte"},
+        {"id": "r.compphysics", "role": "Diagnostic de la qualité d'un schéma par l'énergie"}
+      ],
+      "hints": [
+        "Indice 1 : commence avec e = [1.0] puis applique pas_oscillateur n fois en mesurant E/E₀ à chaque état.",
+        "Indice 2 : ne MOYENNE pas : E se prend SUR l'état (0.5*(x*x + v*v)), PAS entre deux états successifs.",
+        "Indice 3 : compare tes valeurs à la formule (1 + dt²)**np.arange(n + 1) : elles doivent coïncider à 1e-9 près — sinon tu mesures une autre chose que l'état du pas."
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Mini-défi : La chute chronométrée",
+    "theorie_html": "<p>Tu as le pas (L1), la série (L2), l'oscillateur qui déraille (L3) et la vitesse limite (L4) : il reste à simuler une chute COMPLÈTE et à en lire les chiffres honnêtement. La position avance de façon monotone vers le sol, le franchissement est UNIQUE : n_pas est donc un <strong>vérifiable d'oracle</strong> — le parcours indépendant reconstruit n_pas = 35 (x₃₄ = 1.944 &lt; 2 ≤ x₃₅ = 2.054). Côté temps, le T exact ≈ 0.682 s sort de la solution analytique x(t) (par bisection), et la fenêtre 1.5·Δt + 0.02 s couvre les deux sens — Euler surestime la vitesse mais retarde la position d'un pas. Côté vitesse : v_impact ≈ 5.63 m/s, sous la limite 16.35 ET sous le plafond √(2gH) ≈ 6.26 du cas sans frottement : le frottement a consommé sa part, chiffrable via v² ≤ 2gH.</p>",
+    "consigne": "Définis <code>chute_euler(H=H_DEFI, gamma=GAMMA_DEFI, dt=DT_DEFI)</code> (constantes IMPOSÉES du départ, m = 1 kg) qui renvoie <code>resultat</code> = {\"n_pas\": …, \"t_final\": …, \"v_impact\": …} au franchissement. Ce défi débloque le chapitre 6.",
+    "depart": "../content/lecons/ch5_defi_depart.py",
+    "harness": "../content/lecons/ch5_defi_tests.py",
+    "sources": [
+      {"id": "r.wiki-drag", "role": "Traînée linéaire : du modèle à la vitesse d'impact"},
+      {"id": "r.compphysics", "role": "Euler pas-à-pas sur les équations du mouvement (référence principale)"},
+      {"id": "r.scilectures", "role": "Conventions de la boucle d'intégration temporelle"}
+    ],
+    "hints": [
+      "Indice 1 : la boucle : à chaque pas, v_new = v + dt*(g − c*v) puis x_new = x + dt*v (ancienne v) ; arrête-toi dès que x_new ≥ H — incrémente n_pas à chaque itération.",
+      "Indice 2 : resultat = {\"n_pas\": n_pas, \"t_final\": n_pas * dt, \"v_impact\": v} : la vitesse d'impact est celle DU pas de franchissement (celui qui amène x ≥ H).",
+      "Indice 3 : x ne bouge pas au PREMIER pas (v₀ = 0) : c'est Euler explicite sur le système — pas une erreur de ton côté."
+    ]
+  },
+  "suivant": {
+    "chapitre": 6,
+    "titre": "Schéma de Runge-Kutta d'ordre 4 (RK4)",
+    "banniere": "Chapitre 5 validé 🎉 — ton moteur pas-à-pas marche et la dérive d'énergie est CHIFFRÉE, pas cachée. Le Chapitre 6 « Schéma de Runge-Kutta d'ordre 4 (RK4) » arrive avec son labo comparatif Euler vs RK4, à la prochaine itération du prototype."
+  }
+}

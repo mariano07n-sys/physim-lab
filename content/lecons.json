@@ -1,0 +1,125 @@
+{
+  "chapitre": 1,
+  "titre": "Algèbre linéaire pour la physique",
+  "objectif": "À la fin du chapitre : lire une matrice comme une transformation, calculer norme, produit scalaire et produit hermitien à la main en NumPy, et diagonaliser une matrice 2×2 pour prédire un comportement physique.",
+  "duree_estimee": "≈ 2 h 30",
+  "progression_total": 6,
+  "temps_execution_max_s": 12,
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "Le vecteur : la brique de base",
+      "theorie_html": "<p>En physique, tout commence par un vecteur : une flèche qui porte un déplacement, une vitesse ou une force. En NumPy, il s'écrit simplement <code>v = np.array([3.0, 4.0])</code>.</p><p>Sa <strong>norme</strong> (sa longueur) se calcule par Pythagore : $\\|v\\| = \\sqrt{v_1^2 + v_2^2}$. Pour $(3, 4)$, c'est $5$.</p><p>Le <strong>produit scalaire</strong> mesure l'alignement de deux vecteurs : $u \\cdot v = u_1 v_1 + u_2 v_2 = \\|u\\|\\,\\|v\\| \\cos\\theta$.</p><ul><li>Il est <strong>nul</strong> quand ils sont perpendiculaires ($\\cos 90° = 0$), <strong>négatif</strong> quand ils s'opposent (rebond d'un choc) ;</li><li>Il est <strong>maximal</strong> quand ils sont parallèles — utile pour la projection d'une force.</li></ul>",
+      "consigne": "Implémentez <code>norme</code> et <code>produit_scalaire</code> à la main (sans <code>np.linalg.norm</code> ni <code>np.dot</code>) — vous utiliserez les fonctions natives uniquement pour vérifier vos résultats.",
+      "depart": "../content/lecons/l1_depart.py",
+      "harness": "../content/lecons/l1_tests.py",
+      "sources": [
+        {"id": "r.3b1b-eola", "role": "Intuition visuelle des vecteurs (ép. 1–2, 9)"},
+        {"id": "r.khan-fr", "role": "Complément francophone (débutant)"},
+        {"id": "r.numpy-basics", "role": "Prise en main NumPy"},
+        {"id": "r.numpy-linalg", "role": "Vérification avec les fonctions natives"}
+      ],
+      "hints": [
+        "Indice 1 : la norme, c'est Pythagore — la racine carrée de la somme des carrés des composantes.",
+        "Indice 2 : en NumPy, (v**2).sum() calcule v₁² + v₂² + … en une seule expression.",
+        "Indice 3 : le produit scalaire se rédige en une ligne : float((u * v).sum())."
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "Une matrice est une transformation",
+      "theorie_html": "<p>Cette matrice n'est pas une table de chiffres : c'est une machine qui <strong>transforme</strong> les vecteurs. Si $A$ agit sur un vecteur, on écrit $v' = A\\,v$.</p><p>L'information centrale : les <strong>colonnes</strong> de $A$ sont les images des vecteurs de base. La 1ʳᵉ colonne dit « où va $(1,0)$ », la 2ᵉ « où va $(0,1)$ ». Tout le reste de la transformation suit par linéarité.</p><p>Trois gestes de base : la <strong>rotation</strong> d'angle $\\theta$</p><p>$$R(\\theta) = \\begin{pmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{pmatrix}$$</p><p>la <strong>mise à l'échelle</strong> $\\mathrm{diag}(k_1, k_2)$, et le <strong>cisaillement</strong>. Une transformation est <strong>linéaire</strong> si $A(v+w) = Av + Aw$ et $A(cv) = c\\,Av$ — toute matrice est linéaire, c'est la définition.</p>",
+      "consigne": "Implémentez la rotation et l'application. La vue live (Laboratoire, mode « Transformer » débloqué) montre votre transformation en direct : faites glisser θ.",
+      "depart": "../content/lecons/l2_depart.py",
+      "harness": "../content/lecons/l2_tests.py",
+      "sources": [
+        {"id": "r.3b1b-eola", "role": "Transformations linéaires et matrices (ép. 3–4)"},
+        {"id": "r.mit-1806", "role": "Rigueur : multiplication matricielle"},
+        {"id": "r.numpy-linalg", "role": "Référence des outils utilisés"}
+      ],
+      "hints": [
+        "Indice 1 : la matrice de rotation s'écrit avec np.cos(theta) et np.sin(theta) — attention aux signes.",
+        "Indice 2 : la 1ʳᵉ colonne est (cos θ, sin θ) : c'est l'image de (1, 0) par la rotation anti-horaire.",
+        "Indice 3 : l'application d'une transformation s'écrit A @ v (produit matriciel, opérateur @)."
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "Valeurs et vecteurs propres : les directions naturelles",
+      "theorie_html": "<p>Pour la plupart des vecteurs, la matrice les <strong>tourne</strong> : leur direction change. Mais parfois, la transformation se contente d'<strong>étirer</strong> :</p><p>$$A\\,v = \\lambda\\,v.$$</p><p>Ces directions $v$ sont les <strong>vecteurs propres</strong> (les « modes naturels » du système) et $\\lambda$ leurs <strong>valeurs propres</strong> :</p><ul><li>$\\lambda > 1$ : le mode <strong>grossit</strong> à chaque application (instabilité, résonance) ;</li><li>$0 \\le \\lambda < 1$ : il <strong>s'amortit</strong> ;</li><li>$\\lambda$ négatif : il oscille en s'inversant.</li></ul><p>Outil NumPy : <code>valeurs, vecteurs = np.linalg.eig(A)</code>. Piège du métier : les vecteurs sont les <strong>colonnes</strong> de <code>vecteurs</code> : <code>vecteurs[:, i]</code> est associé à <code>valeurs[i]</code>. Pour une matrice <strong>symétrique</strong> ($A = A^\\top$), préférez <code>np.linalg.eigh</code> : spectre garanti réel, vecteurs orthonormés.</p>",
+      "consigne": "Implémentez <code>modes</code> et <code>valeur_dominante</code>. Le mode « Spectre » du labo est maintenant débloqué : visualisez les directions où la transformation ne fait qu'étirer. Vérifiez $Av = \\lambda v$ avec le résidu.",
+      "depart": "../content/lecons/l3_depart.py",
+      "harness": "../content/lecons/l3_tests.py",
+      "sources": [
+        {"id": "r.3b1b-eola", "role": "Vecteurs et valeurs propres (ép. 14)"},
+        {"id": "r.mit-1806", "role": "Cours de référence sur les valeurs propres"},
+        {"id": "r.numpy-linalg", "role": "Comportement exact de eig / eigh"}
+      ],
+      "hints": [
+        "Indice 1 : np.linalg.eig(A) renvoie un couple (w, V) — w les valeurs, V les vecteurs en colonnes.",
+        "Indice 2 : le vecteur propre associé à w[i] est V[:, i] — les deux-points d'abord (colonne).",
+        "Indice 3 : la valeur dominante : w[np.argmax(np.abs(w))]."
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "Le produit hermitien : le pont vers le quantique",
+      "theorie_html": "<p>En mécanique quantique (chapitre 8), les états sont des vecteurs <strong>complexes</strong>. La bonne mesure d'alignement devient le produit <strong>hermitien</strong> :</p><p>$$\\langle u\\,|\\,v\\rangle = \\sum_i \\overline{u_i}\\; v_i \\qquad (\\overline{u} : \\text{conjugué de } u).$$</p><p>En NumPy : <code>np.vdot(u, v)</code> — le conjugué s'applique au <strong>premier</strong> argument. Attention : <code>np.dot</code> ne conjugue pas.</p><p>Deux conséquences qui structurent toute la physique quantique :</p><ol><li>$\\|v\\|^2 = \\langle v\\,|\\,v\\rangle$ est <strong>toujours réel et $\\ge 0$</strong> — c'est lui qui deviendra une probabilité ;</li><li>une matrice <strong>hermitienne</strong> ($A = A^\\dagger = $ sa transposée conjuguée) a un <strong>spectre garanti réel</strong> — c'est pourquoi les observables mesurables le sont.</li></ol>",
+      "consigne": "Implémentez <code>produit_hermitien</code> <em>sans</em> <code>np.vdot</code> d'abord (avec <code>np.conj</code>), puis comparez avec <code>np.vdot</code> dans la console. Implémentez aussi <code>est_hermitienne</code>.",
+      "depart": "../content/lecons/l4_depart.py",
+      "harness": "../content/lecons/l4_tests.py",
+      "sources": [
+        {"id": "r.mit-1806", "role": "Produit hermitien et matrices hermitiennes"},
+        {"id": "r.numpy-linalg", "role": "Convention exacte de np.vdot"},
+        {"id": "r.mit-1803sc", "role": "Intuition des complexes en dynamique"}
+      ],
+      "hints": [
+        "Indice 1 : np.conj(u) conjugue élément par élément ; transposer : A.T (ou A.transpose()).",
+        "Indice 2 : le produit hermitien manuel : float(np.conj(u) @ v) quand le résultat est réel ; sinon (np.conj(u) * v).sum().",
+        "Indice 3 : est_hermitienne : np.allclose(A, np.conj(A.T), atol=tol)."
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "Itérer : les modes propres dominent",
+      "theorie_html": "<p>Une simulation, c'est une boucle : état présent → état suivant. Pour un système linéaire en temps discret :</p><p>$$x_{k+1} = A\\,x_k \\quad\\Rightarrow\\quad x_k = A^k\\,x_0.$$</p><p>Décomposons l'état initial sur les vecteurs propres : $x_0 = c_1 v_1 + c_2 v_2$. Alors :</p><p>$$x_k = c_1\\,\\lambda_1^k\\, v_1 + c_2\\,\\lambda_2^k\\, v_2.$$</p><p>Le mode dont $|\\lambda|$ est le plus grand grossit (ou décroît) le moins vite : il <strong>domine</strong> l'évolution. C'est pourquoi les valeurs propres sont la « génétique » d'un système linéaire : elles disent quel comportement survivra.</p>",
+      "consigne": "Écrivez <code>evolue(x0, A, n)</code> : la trajectoire complète (état initial inclus, forme (n+1, d)). Le mode « Trajectoire » du labo est débloqué : comparez la direction finale à votre vecteur propre dominant (leçon 3).",
+      "depart": "../content/lecons/l5_depart.py",
+      "harness": "../content/lecons/l5_tests.py",
+      "sources": [
+        {"id": "r.3b1b-eola", "role": "Modes propres (ép. 14)"},
+        {"id": "r.mit-1806", "role": "Motivation des valeurs propres"},
+        {"id": "r.compphysics", "role": "Première approche simulation (notes d'Oslo)"},
+        {"id": "r.numpy-linalg", "role": "np.linalg.matrix_power (oracle du test)"}
+      ],
+      "hints": [
+        "Indice 1 : la liste doit contenir x0 PUIS n nouveaux états : longueur n+1.",
+        "Indice 2 : xbis = x0 ; pour k de 1 à n : xbis = A @ xbis ; stocke à chaque pas.",
+        "Indice 3 : np.array(trajectoire_liste) avec forme (n+1, d) — chaque état est une ligne."
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Mini-défi : Anatomie d'un système à deux modes",
+    "theorie_html": "<p>Aucune fonction pré-écrite : cette fois, c'est votre script. On considère le système linéaire discret :</p><p>$$A = \\begin{pmatrix} 1.02 & 0.30 \\\\ 0.10 & 0.95 \\end{pmatrix}$$</p><p>Ce système couvre deux comportements physiques : un mode <strong>instable</strong> (croissance) et un mode <strong>amorti</strong> (décroissance), selon les couplages de la matrice. Ta mission :</p><ol><li>Trouve les deux valeurs propres (à la main ou avec <code>np.linalg.eig</code>) ;</li><li>Trouve la <strong>direction</strong> du vecteur propre dominant, exprimée par le ratio $r = v_2/v_1$ (invariante : ni le signe ni la normalisation ne comptent) ;</li><li>Vérifie ta prédiction théorique par une <strong>simulation</strong> d'au moins 200 itérations (itération $x \\leftarrow A\\,x$, comme en leçon 5) ;</li><li>Remplis le dictionnaire <code>anatomie</code> exigé dans le fichier.</li></ol>",
+    "consigne": "Écris ton script de zéro dans l'éditeur, exécute-le (bouton « Exécuter ») pour inspecter tes calculs, puis « Vérifier ». Le mini-défi débloque le chapitre 2.",
+    "depart": "../content/lecons/defi_depart.py",
+    "harness": "../content/lecons/defi_tests.py",
+    "sources": [
+      {"id": "r.mit-1806", "role": "Type de tâche : diagonalisation 2×2 (énoncé original)"},
+      {"id": "r.3b1b-eola", "role": "Valeurs propres (ép. 14)"},
+      {"id": "r.numpy-linalg", "role": "Outils NumPy autorisés"}
+    ],
+    "hints": [
+      "Indice 1 : la trace est la somme des valeurs propres ; le déterminant est leur produit — deux équations, deux inconnues.",
+      "Indice 2 : w, V = np.linalg.eig(A) fait tout : le dominant est w[np.argmax(np.abs(w))].",
+      "Indice 3 : le ratio du vecteur propre dominant : V[1, i] / V[0, i] (prends la .real)."
+    ]
+  },
+  "suivant": {
+    "chapitre": 2,
+    "titre": "Calcul différentiel et séries de Taylor",
+    "banniere": "Chapitre 1 validé 🎉 — le Chapitre 2 « Calcul différentiel et séries de Taylor » est débloqué : norme, produit hermitien et diagonalisation en poche."
+  }
+}

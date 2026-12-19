@@ -1,0 +1,13 @@
+# Dépendances et sorties de construction
+node_modules/
+dist/
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Divers
+.DS_Store
+Thumbs.db

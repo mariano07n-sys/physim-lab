@@ -1,0 +1,124 @@
+{
+  "chapitre": 6,
+  "titre": "Schéma de Runge-Kutta d'ordre 4 (RK4)",
+  "objectif": "À la fin du chapitre : remplacer la pente figée d'Euler par une moyenne pondérée de QUATRE pentes (pas_rk4, rk4_serie), lire le système linéaire comme une matrice M₄ au facteur d'énergie a² + b² = 1 − Δt⁶/72 + Δt⁸/576 (légèrement amortissant, contre ×(1 + Δt²) pour Euler), MESURER l'ordre sur un pas (≈ 2⁵ = 32 contre ≈ 2² = 4) et à temps fixé (≈ 4⁴ = 256 contre ≈ 4), puis aligner les trois intégrateurs au défi — Euler explicite déraille (E/E₀ = (1 + Δt²)^n = 20.72), le symplectique reste borné (1.0085), RK4 colle (0.99983). Honnêteté oblige : RK4 n'est pas symplectique — son écart d'énergie à 1 est d'ordre Δt⁶/72 (contre Δt² pour Euler : ~18 600 fois plus fin à Δt = 0.25), moyennant 4 évaluations de f par pas contre 1.",
+  "duree_estimee": "≈ 2 h 00",
+  "progression_total": 6,
+  "temps_execution_max_s": 12,
+  "labo_type": "rk4",
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "Les quatre pentes",
+      "theorie_html": "<p>Le pas d'Euler tire toute sa précision d'<strong>une seule</strong> pente, prise au DÉBUT du pas et figée pendant Δt. Le schéma de Runge-Kutta classique d'ordre 4 (RK4) demande son avis à la pente QUATRE fois, puis les synthétise 1-2-2-1 :</p><p>$$k_1 = f(t_n,\\, y_n), \\quad k_2 = f\\!\\left(t_n + \\tfrac{\\Delta t}{2},\\ y_n + \\tfrac{\\Delta t}{2} k_1\\right), \\quad k_3 = f\\!\\left(t_n + \\tfrac{\\Delta t}{2},\\ y_n + \\tfrac{\\Delta t}{2} k_2\\right), \\quad k_4 = f(t_n + \\Delta t,\\ y_n + \\Delta t\\, k_3),$$</p><p>$$y_{n+1} = y_n + \\frac{\\Delta t}{6}\\,(k_1 + 2k_2 + 2k_3 + k_4).$$</p><p>Les deux pentes du MILIEU comptent double : c'est la règle de Simpson déguisée. Deux ancres d'exactitude d'emblée : sur f constante les quatre pentes coïncident (pas exact — rien à mal capturer) ; sur f(t, y) = t la combinaison 1-2-2-1 avale INTÉGRALEMENT le polynôme — pas exact pour toute f polynomiale de degré ≤ 3 en t. Le prix du pas (4 évaluations de f) se paie très cher à l'erreur : sur y' = −y, Δt = 0.25 depuis y₀ = 2, RK4 donne 1.5576171875 contre l'exact 1.55760157 — écart 1.56·10⁻⁵, là où Euler (1.5) rate de 5.76·10⁻². Le MÊME code marche pour un nombre et pour un système (tableau NumPy) ; et sur tout système linéaire autonome y' = Ay, RK4 n'est rien d'autre que la multiplication par le <strong>polynôme de stabilité</strong> R(Δt·A) = I + Δt·A + (Δt·A)²/2 + (Δt·A)³/6 + (Δt·A)⁴/24 — la graine de la leçon 3.</p>",
+      "consigne": "Implémentez <code>pas_rk4(f, t, y, dt)</code> — renvoie <code>y + dt/6 * (k1 + 2*k2 + 2*k3 + k4)</code> avec les quatre pentes ; même nature que y (nombre OU tableau NumPy). La suite vérifie des ancres fermées, pas une opinion.",
+      "depart": "../content/lecons/ch6_l1_depart.py",
+      "harness": "../content/lecons/ch6_l1_tests.py",
+      "sources": [
+        {"id": "r.wiki-rk4", "role": "Les quatre pentes k₁…k₄ et la pondération 1-2-2-1 du RK4 classique (référence principale, FR)"},
+        {"id": "r.mit-1803sc", "role": "Solutions exactes de référence (exponentielle, polynômes)"},
+        {"id": "r.scilectures", "role": "Conventions NumPy/Python : le même code pour un scalaire et un tableau"}
+      ],
+      "hints": [
+        "Indice 1 : les pentes s'enchaînent : k1 = f(t, y) ; k2 = f(t + dt/2, y + dt*k1/2) ; k3 = f(t + dt/2, y + dt*k2/2) ; k4 = f(t + dt, y + dt*k3) — chacune part de l'état construit avec la PRÉCÉDENTE.",
+        "Indice 2 : la synthèse pondère le milieu en double : return y + dt/6*(k1 + 2*k2 + 2*k3 + k4) — 1-2-2-1, pas les quatre pentes à plat.",
+        "Indice 3 : le même code marche pour un tableau : chaque pente est un tableau NumPy de même forme que y (f_osc renvoie déjà np.array([v, -x])) — rien à écrire de plus pour les systèmes."
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "La série pas à pas",
+      "theorie_html": "<p>Une simulation, c'est le pas répété : y₀, y₁, …, y<sub>n</sub> (n + 1 valeurs), chaque temps valant t<sub>k</sub> = t₀ + k·Δt. Sur f(t, y) = −y, le pas se factorise encore — chaque pente vaut −(état courant) — donc :</p><p>$$y_n = y_0\\,R(-\\Delta t)^{\\,n}, \\qquad R(z) = 1 + z + \\frac{z^2}{2} + \\frac{z^3}{6} + \\frac{z^4}{24}.$$</p><p>Un produit géométrique EXACT : le R(z) est le polynôme de stabilité, déjà vu en leçon 1. Contre l'exact y₀·e<sup>−t</sup> : R(−z) = e^(−z) − z⁵/120 + … — le pas RK4 retrouve l'exact au cinquième ordre seulement, là où (1 − Δt) rate dès le second. Côté exactitude INTÉGRALE : pour f polynomiale de degré ≤ 3 en t (t, t², t³), chaque pas recompose exactement l'anti-dérivée — la série RK4 de y' = t finit sur ((t₀ + n·Δt)² − t₀²)/2 à zéro près (erreur NULLE, pas « petite » : Simpson avalait déjà le degré 3). Le miroir d'Euler trébuche sur le même cas : Δt²·n(n−1)/2 s'accumule — à temps fixé, l'ordre 1 d'Euler se voit en gros ; l'ordre 4 de RK4, lui, disparaît du paysage.</p>",
+      "consigne": "Recopiez <code>pas_rk4</code> (leçon 1) ; implémentez <code>rk4_serie(f, y0, dt, n, t0=0.0)</code> — la liste COMPLÈTE, n + 1 valeurs (y₀ compté) ; f reçoit le temps t_k = t₀ + k·Δt.",
+      "depart": "../content/lecons/ch6_l2_depart.py",
+      "harness": "../content/lecons/ch6_l2_tests.py",
+      "sources": [
+        {"id": "r.wiki-rk4", "role": "Le pas répété : le schéma appliqué n fois (référence principale, FR)"},
+        {"id": "r.scilectures", "role": "Structure de la boucle temporelle et séries de pas en NumPy"},
+        {"id": "r.mit-1803sc", "role": "Séries exactes miroirs (exponentielle, intégrales polynomiales)"}
+      ],
+      "hints": [
+        "Indice 1 : chaque itération : y = pas_rk4(f, t_k, y, dt), puis t_k += dt — le temps avance en parallèle de l'état.",
+        "Indice 2 : la liste COMPLÈTE : [y0] au départ, n applications — n + 1 valeurs, pas seulement y_n : la leçon 3 et le défi en tirent les courbes.",
+        "Indice 3 : sur y' = t la série tombe pile sur l'exacte : RK4 intègre les polynômes de degré ≤ 3 sans erreur — la récompense de la pondération 1-2-2-1."
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "La matrice M₄ et l'énergie",
+      "theorie_html": "<p>RK4 garde la propriété qui faisait bondir l'oscillateur au chapitre précédent : le système linéaire se lit d'un coup matriciellement. Pour y' = Ay (autonome, linéaire), chaque pente est linéaire en y, et tout se compose en une seule multiplication :</p><p>$$\\text{pas\\_rk4}(y) = R(\\Delta t\\, A)\\,y, \\qquad R(z) = I + z + \\frac{z^2}{2} + \\frac{z^3}{6} + \\frac{z^4}{24}.$$</p><p>Pour l'oscillateur (ω = 1), A = [[0, 1], [−1, 0]] et A² = −I, A³ = −A, A⁴ = I — il ne reste que des nombres :</p><p>$$M_4 = \\begin{pmatrix} a & b \\\\ -b & a \\end{pmatrix}, \\qquad a = 1 - \\frac{\\Delta t^2}{2} + \\frac{\\Delta t^4}{24}, \\qquad b = \\Delta t - \\frac{\\Delta t^3}{6}.$$</p><p>M₄ tourne ET homothétie : ses colonnes ont la même norme √(a² + b²), donc l'étirement est le même pour tout y. Et puisque ⟨y, Ay⟩ = 0 et |Ay| = |y|, l'énergie se rescale EXACTEMENT :</p><p>$$\\frac{E(y_+)}{E(y)} = a^2 + b^2 = \\left|R(i\\,\\Delta t)\\right|^2 = 1 - \\frac{\\Delta t^6}{72} + \\frac{\\Delta t^8}{576} - \\cdots$$</p><p>Le facteur est SOUS 1 (RK4 est faiblement AMORTISSANT) et son écart à 1 n'arrive qu'au sixième rang : à Δt = 0.25 il vaut 1 − 3.36·10⁻⁶, contre 1 + Δt² = 1.0625 pour Euler — ~18 600 fois plus fin. Sur la série : <strong>E_n/E₀ = (a² + b²)^n</strong> — forme fermée, mesurée à ~10⁻¹⁴ près — qui donne au duel du labo sa courbe de référence.</p>",
+      "consigne": "Recopiez <code>pas_rk4</code> (leçon 1) — <code>f_osc</code> est fourni dans le départ ; implémentez <code>pas_rk4_oscillateur(y, dt)</code> : le pas de RK4 appliqué au système entier y = np.array([x, v]).",
+      "depart": "../content/lecons/ch6_l3_depart.py",
+      "harness": "../content/lecons/ch6_l3_tests.py",
+      "sources": [
+        {"id": "r.wiki-rk4", "role": "Valables pour des fonctions à valeurs vectorielles : le pas matriciel (référence principale, FR)"},
+        {"id": "r.mit-1803sc", "role": "Oscillateur harmonique : système d'ordre 2, énergie"},
+        {"id": "r.compphysics", "role": "L'énergie comme diagnostic de la qualité d'un schéma"}
+      ],
+      "hints": [
+        "Indice 1 : pas_rk4_oscillateur(y, dt) = pas_rk4(f_osc, 0.0, y, dt) — recopie ton pas_rk4 de la leçon 1.",
+        "Indice 2 : forme fermée du pas : y₊ = [a·x + b·v, −b·x + a·v] avec a = 1 − dt²/2 + dt⁴/24 et b = dt − dt³/6 — le facteur (a² + b²) règle l'énergie à chaque pas.",
+        "Indice 3 : l'énergie RK4 bouge TRÈS lentement (facteur 1 − dt⁶/72) — pas un bug de ta fonction, c'est le schéma : contrairement à Euler (1 + dt²), elle dérive AUSSI mais vers le bas, et bien plus doucement."
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "L'ordre qui se mesure",
+      "theorie_html": "<p>L'ordre d'un schéma n'est pas une étiquette, c'est un RAPPORT MESURABLE. Définition de base : e(Δt) = |un pas depuis l'exact y₀ − y_exact(Δt)| — l'erreur d'UN pas, sur y' = −y depuis y₀ = 1 :</p><p>$$e_{\\text{Euler}}(\\Delta t) = \\left|(1 - \\Delta t) - e^{-\\Delta t}\\right| \\approx \\frac{\\Delta t^2}{2}, \\qquad e_{\\text{RK4}}(\\Delta t) = \\left|R(-\\Delta t) - e^{-\\Delta t}\\right| \\approx \\frac{\\Delta t^5}{120}.$$</p><p>Deux formes closes, toutes deux calculables au millimètre (le R(−Δt) vient du polynôme de stabilité). Halve le pas, mesure le rapport : l'ordre se lit dans les NOMBRES — e(Δt)/e(Δt/2) ≈ 2² = 4 pour Euler (mesuré 3.872), ≈ 2⁵ = 32 pour RK4 (erreur locale en h⁵, mesuré 31.480). Le rapport euler/rk4 à Δt = 0.2 vaut 0.01873075/2.58·10⁻⁶ ≈ 7259 — mille fois mieux pour quatre fois plus d'évaluations de f : c'est LE compromis qui justifie le chapitre, et la raison pour laquelle les intégrateurs de production (doc SciPy <code>solve_ivp</code>) sont des Runge-Kutta explicites à pas adaptatif.</p>",
+      "consigne": "Implémentez <code>erreurs_un_pas(dt)</code> — renvoie le dictionnaire <code>{\"euler\": …, \"rk4\": …}</code> : les DEUX erreurs d'un pas sur f = −y depuis y₀ = 1 (Euler = 1 − Δt utilisé au pas, RK4 = ton pas_rk4 de la leçon 1).",
+      "depart": "../content/lecons/ch6_l4_depart.py",
+      "harness": "../content/lecons/ch6_l4_tests.py",
+      "sources": [
+        {"id": "r.wiki-rk4", "role": "Erreur locale h⁵, ordre global h⁴ : l'ordre d'un schéma (référence principale, FR)"},
+        {"id": "r.mit-1803sc", "role": "Erreurs comparées à l'exact exponentiel"},
+        {"id": "r.scipy-ivp", "role": "solve_ivp : l'exigence de précision et les tolérances en pratique (l'industriel cité)"}
+      ],
+      "hints": [
+        "Indice 1 : euler : |(1 − dt) − exp(−dt)| — un pas d'Euler depuis 1.0, recodé en une ligne.",
+        "Indice 2 : rk4 : |R(−dt) − exp(−dt)| avec R(z) = 1 + z + z²/2 + z³/6 + z⁴/24 — ou, équivalent : un pas de ta fonction pas_rk4 depuis 1.0, moins l'exact.",
+        "Indice 3 : le dictionnaire renvoyé doit porter les clés \"euler\" et \"rk4\" — pas \"e\" ni \"methode_1\" : les tests lisent les clés nommées."
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "L'erreur à temps fixé",
+      "theorie_html": "<p>L'erreur locale ne suffit pas : une simulation enchaîne n pas, les erreurs s'accumulent. Les erreurs locales O(Δt²) (Euler) et O(Δt⁵) (RK4) se cumulent sur n = T/Δt pas : l'erreur GLOBALE vaut O(Δt) pour Euler (un ordre de perdu), O(Δt⁴) pour RK4. La mesure honnête se fait À TEMPS PHYSIQUE FIXÉ : t = n·Δt constant, seul le pas change :</p><p>$$e(\\Delta t) = \\left|y_n - e^{-t}\\right|, \\qquad y_n = y_0\\,(1 - \\Delta t)^n \\ \\text{(Euler)}, \\qquad y_n = y_0\\,R(-\\Delta t)^n \\ \\text{(RK4)}.$$</p><p>À t = 2 s fixé : Euler e(0.2, n = 10) = 2.80·10⁻² et e(0.05, n = 40) = 6.82·10⁻³ — rapport ≈ 4 (ordre 1 : refiler le pas par 4 fait perdre un facteur 4). RK4 : e(0.1, n = 20) = 2.45·10⁻⁷ et e(0.025, n = 80) = 9.0·10⁻¹⁰ — rapport 272.5, proche de 4⁴ = 256… mais PAS pile : le développement de l'erreur globale contient des termes correcteurs (en Δt⁵ et au-delà) qui tirent le rapport mesuré légèrement au-dessus de l'asymptote — c'est précisément ce que le test observe (fenêtre [250, 290]). Ordre 1 → rapport ≈ 4 ; ordre 4 → rapport ≈ 4·4·4·4 = 256 : la précision de la simulation ENTIÈRE se règle ici, pas juste celle d'un pas.</p>",
+      "consigne": "Recopiez <code>pas_rk4</code> (leçon 1) et sa série (leçon 2, ou n applications de pas) ; implémentez <code>erreurs_ordre(dt, n)</code> — renvoie <code>{\"euler\": …, \"rk4\": …}</code> : l'erreur GLOBALE à t = n·dt FIXÉ, sur f = −y depuis y₀ = 1 (fin de série moins e^(−n·dt)).",
+      "depart": "../content/lecons/ch6_l5_depart.py",
+      "harness": "../content/lecons/ch6_l5_tests.py",
+      "sources": [
+        {"id": "r.wiki-rk4", "role": "Erreur globale à temps fixé, compromis pas/coût (référence principale, FR)"},
+        {"id": "r.compphysics", "role": "Compromis Δt/effort en simulation"},
+        {"id": "r.scipy-ivp", "role": "rtol/atol : la précision demandée aux Runge-Kutta adaptatifs de production"}
+      ],
+      "hints": [
+        "Indice 1 : erreur Euler : fin de série − exp(−n·dt), la série d'Euler du Ch. 5 (n fois y ← (1 − dt)·y depuis 1.0).",
+        "Indice 2 : erreur RK4 : n applications de ton pas_rk4 — ou la série de la leçon 2 — moins le MÊME e^(−n·dt) : même temps FIXÉ des deux côtés.",
+        "Indice 3 : n change avec dt pour garder t = n·dt constant : (0.1, 20) et (0.025, 80) tombent tous deux sur t = 2 s — c'est la seule façon de mesurer un ordre."
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Mini-défi : Le grand duel d'énergie",
+    "theorie_html": "<p>Tu as le pas RK4 (L1), la matrice M₄ (L3), l'ordre mesuré (L4) : il reste à aligner les TROIS intégrateurs et à juger la conservation de l'énergie mécanique — le cœur de la mission du chapitre. À chaque pas, les trois schémas sont linéaires : M_E = [[1, Δt], [−Δt, 1]] (det = 1 + Δt² — le facteur d'énergie d'Euler), M_sym = [[1 − Δt², Δt], [−Δt, 1]] (det = 1 PILE — les valeurs propres ont un module PILE 1 : le schéma tourne sans jamais étirer ni écraser), M₄ (facteur a² + b² = 1 − Δt⁶/72…). Cinquante pas plus tard (n = 50, t = 12.5 s), le duel est sans appel : E_euler = 20.7227 = (1 + Δt²)<sup>50</sup> exactement, E_sympl = 1.0085 (borné, oscillant), E_rk4 = 0.9998 (collé). Positions contre l'exact cos(12.5) = 0.9978 : x_euler = 4.3248 (raté de 3.33), x_sympl = 1.0037 (écart 0.0059 — la fréquence modifiée cos(θ̃) = 1 − Δt²/2 est presque la bonne), x_rk4 = 0.99769 (écart 0.00011). Chaque concurrent a son portrait honnête : Euler explicite déraille, le symplectique borne (mais décale la fréquence), RK4 colle presque — pour 4 évaluations de f par pas, moyennant un léger amortissement à manier du bout des doigts.</p>",
+    "consigne": "Définis <code>duel_energie(dt=DT_DEFI, n=N_DEFI)</code> (constantes IMPOSÉES : DT_DEFI = 0.25 s, N_DEFI = 50 pas → t_final = 12.5 s ; oscillateur ω = 1, partant de (x₀, v₀) = (1, 0) IMPOSÉ, sans frottement) qui renvoie le dictionnaire de SIX flottants <code>{\"euler_x\", \"sympl_x\", \"rk4_x\", \"euler_E\", \"sympl_E\", \"rk4_E\"}</code> avec E/E₀ = x² + v². Formules des trois pas VERROUILLÉES : <code>Euler explicite : v ← v − dt·x puis x ← x + dt·v</code> (l'ANCIENNE v) ; <code>symplectique : v ← v − dt·x puis x ← x + dt·v_nouveau</code> (la v FRAÎCHE — toute la différence) ; <code>RK4 : le vecteur [x, v] passe par ton pas_rk4 avec f(t, y) = np.array([y[1], −y[0]])</code>. Ce défi débloque le chapitre 7.",
+    "depart": "../content/lecons/ch6_defi_depart.py",
+    "harness": "../content/lecons/ch6_defi_tests.py",
+    "sources": [
+      {"id": "r.wiki-sympl", "role": "Le troisième concurrent : Euler symplectique (la v fraîche, énergie bornée)"},
+      {"id": "r.wiki-rk4", "role": "Le schéma RK4, diagnostique d'énergie (référence principale, FR)"},
+      {"id": "r.compphysics", "role": "L'énergie comme diagnostic ; Euler appliqué à la mécanique"}
+    ],
+    "hints": [
+      "Indice 1 : trois états séparés partent du même (1.0, 0.0) : garde (xe, ve), (xs, vs), (xr, vr) sur copie et applique TON pas à chacun, n fois.",
+      "Indice 2 : la seule différence entre Euler et symplectique : x_new = x + dt*v (ANCIENNE v) contre x_new = x + dt*v_new (NOUVELLE v). Pas une lettre de plus — et pourtant le duel d'énergie n'a plus rien à voir.",
+      "Indice 3 : RK4 réutilise ta fonction pas_rk4 (leçon 1) sur y = np.array([x, v]) avec f_osc(y) = (v, −x) ; E/E₀ = (x² + v²)/(1² + 0²) — le E₀ s'annule des deux côtés, pas besoin de ½."
+    ]
+  },
+  "suivant": {
+    "chapitre": 7,
+    "titre": "Mécanique classique simulée",
+    "banniere": "Chapitre 6 validé 🎉 — sur 50 pas, le classement d'énergie est CHIFFRÉ pour les trois intégrateurs : Euler = 20.72 (déraille), symplectique = 1.0085 (borné), RK4 = 0.99983 (colle). Positions contre cos(12.5) : écart Euler = 3.33, symplectique = 5.9·10⁻³, RK4 = 1.1·10⁻⁴. Le Chapitre 7 « Mécanique classique simulée » — pendule double chaotique et N corps, là où aucune forme fermée ne te sauvera — arrive avec son labo trajectoires dans l'espace des phases."
+  }
+}

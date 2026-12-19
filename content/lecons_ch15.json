@@ -1,0 +1,178 @@
+{
+  "chapitre": 15,
+  "titre": "Projet de spécialisation au choix",
+  "labo_type": "barneshut",
+  "duree_estimee": "≈ 3 h",
+  "objectif": "À la fin du chapitre : vivre un PROJET complet, pas une nouvelle notion. Le chapitre ouvre sur un cahier des charges interactif où TROIS candidats sont confrontés aux QUATRE familles de critères (physique / code / performance / honnêteté — la grille de Best Practices de Wilson et al. 2014, reformulée) : (A) N corps Barnes-Hut O(N log N) — RETENU, car l'arc Ch. 7 (la somme directe O(N²)) → Ch. 13 (le mur mesuré) → Ch. 15 (le mur franchi : à n = 2000, ops BH θ = 0.5 → 259 419 contre 3 998 000 directs, gain 15.4113615425239) fait tout tenir dans une histoire ; (B) chaîne de spins TEBD (Vidal arXiv quant-ph/0310089, Schollwöck 1008.3477) et (C) intégrateur pour EDO raide (r.wiki-stiff + r.scipy-ivp) — échouent chacun à une famille du cahier (B au code : la SVD dépasse le sandbox ; C à la performance : les sous-pas implicites), restent documentés pour le capstone du Ch. 16. Le projet se déroule en quatre temps : cahier des charges (l1) → laboratoire ouvert (l2-l5 : quadtree à la main, force et critère θ, conservation, mesures honnêtes) → suite de validation par 4 familles (défi validation(n=100, theta=0.5, pas_v=50) → dict à 4 clés) → rapport de 5 lignes. Convention : AUCUNE graine — lattice cisailée DÉTERMINISTE (x = i mod k + 0.5·⌊i/k⌋, y = ⌊i/k⌋, m = 1.0), arbre reconstruit à chaque pas, Euler symplectique (v += a·dt puis x += v·dt), constantes figurées G = 1.0, EPS = 0.1, DT = 0.01, OMEGA = 0.5. Ancres officielles : racine n = 16 → s0 = 8.0, x0 = -1.75, y0 = -2.5, com (2.25 ; 1.5) ; tracé 1/2/4/8/16 → 1/9/13/21/37 nœuds ; ops θ ∈ {0, 0.5, 1} → n = 16 : 240/234/164 (θ = 0 == N(N−1)), n = 100 : 9900/5392/2716 ; force corps 0 θ = 0.5 : fx = 2.5877629655465157 (mots 0x11d693fd/0x4004b3bd), fy = 1.4586214093273082 (mots 0x6724e645/0x3ff75683) bit-exact ; erreur force θ = 0.5 n = 100 : max 0.01783688136844343, moyenne 0.004887425921369286 ; cohérence force/potentiel adoucis ~1e-7 ; évolution symplectique E0 = -1045.882835194802, drifts 10/50/100 pas documentés avec non-monotonie honnête ; poids : n = 16 → 37 nœuds, n = 1024 → 1437 nœuds ; getsizeof dicts : feuille == interne et {} < feuille (relations seules, valeurs jamais ancrées). Labo rAF animé (type barneshut) avec overlay du quadtree réel, barres ops BH vs N², ms vivant et drift E(t)/E0 débloqué dès l2.",
+  "progression_total": 6,
+  "temps_execution_max_s": 4,
+  "suivant": {
+    "chapitre": 16,
+    "titre": "Capstone et bilan",
+    "banniere": "Chapitre 15 validé 🎉 — le projet Barnes-Hut est livré avec sa suite : physique (erreur de force 0.01783688136844343 à θ = 0.5, dérive 0.002486232873668337 à 50 pas, cohérence F/U ~1e-7), code (181 nœuds — 100 feuilles occupées, 45 internes — et les deux gardes probantes), performance (9900 ops directes → 5392 via l'arbre, gain ×1.836053412462908, et ×15.41 à n = 2000), honnêteté (à θ = 0 l'arbre redonne la somme directe au bit près : 2.9e−15 ; aucun temps ancré). Prochaine étape : le Ch. 16 — Capstone et bilan."
+  },
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "Le cahier des charges",
+      "theorie_html": "<p>Un projet commence par un <strong>CAHIER DES CHARGES</strong>, pas par du code. Le chapitre pose quatre familles de critères — <strong>physique</strong> (la modélisation est-elle honnête ?), <strong>code</strong> (implémentable dans le sandbox avec les seules fonctions permises ?), <strong>performance</strong> (le gain est-il mesurable, pas seulement promis ?), <strong>honnêteté</strong> (les mesures sont-elles jamais truquées ?) — la grille de Best Practices reformulée : corriger d'abord, profiler ensuite. Trois candidats sont analysés : (A) N corps <strong>Barnes-Hut</strong> — l'arc Ch. 7 (la somme directe O(N²)) → Ch. 13 (le mur mesuré) → Ch. 15 (le mur franchi) fait tout tenir dans une histoire ; (B) chaîne de spins <strong>TEBD</strong> — la physique est belle mais exige la SVD en boucle (hors sandbox) ; (C) intégrateur pour <strong>EDO raide</strong> — chaque pas exige un solveur implicite itératif lourd. Le contrat du projet : le gain sera MESURÉ en comptant les opérations. <code>ops_direct(n) = n·(n−1)</code> est le mur (9900 à n = 100, 3998000 à n = 2000) et <code>gain_ops(n, ops_bh) = ops_direct(n)/ops_bh</code> le résultat (1.0 EXACT quand θ = 0 : l'arbre dégénère en somme directe — 1.836053412462908 à n = 100 et θ = 0.5, 9.3692848769050 à n = 1000). Seul le candidat A satisfait l'ensemble des 4 familles.</p>",
+      "consigne": "Implémentez <code>familles()</code> — le tuple des 4 familles — <code>cahier_des_charges()</code> — le dict des trois candidats notés (0..3) sur les 4 familles — <code>retenu(cahier)</code> — les candidats à TOUTES les familles ≥ 3 — <code>ops_direct(n)</code> — n·(n−1) — et <code>gain_ops(n, ops_bh)</code> — ops_direct(n)/ops_bh.",
+      "depart": "../content/lecons/ch15_l1_depart.py",
+      "harness": "../content/lecons/ch15_l1_tests.py",
+      "hints": [
+        "Indice 1 : retenu(cahier) : return [c for c in sorted(cahier) if all(cahier[c]['scores'][f] >= 3 for f in familles())] — TOUTES les familles : all() et non any().",
+        "Indice 2 : ops_direct(n) : return n * (n - 1) — chaque corps contre tous les AUTRES : 9900 à n = 100, 3998000 à n = 2000.",
+        "Indice 3 : gain_ops(n, ops_bh) : return ops_direct(n) / ops_bh — le mur divisé par le mesuré ; à θ = 0 l'arbre compte exactement n·(n−1) ops : gain 1.0 EXACT."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-barneshut",
+          "role": "L'algorithme de Barnes-Hut et le critère d'approximation s/d < θ (EN, reformulé)"
+        },
+        {
+          "id": "r.plos-wilson",
+          "role": "La grille des quatre familles de bonnes pratiques (corriger d'abord, profiler ensuite, tests) (EN, reformulé)"
+        },
+        {
+          "id": "r.nature-barnes",
+          "role": "Le papier fondateur de Barnes & Hut (Nature 324, 1986) (EN, cité)"
+        }
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "Le quadtree à la main",
+      "theorie_html": "<p>Barnes-Hut partitionne le plan : chaque nœud couvre un carré <code>(x0, y0, s)</code> et porte la <strong>masse totale</strong> et le <strong>centre de masse</strong> de ce qu'il contient — un dict <code>{x0, y0, s, m, cx, cy, enf, pt}</code>. La racine : un carré puissance de deux qui englobe tous les corps — <code>s0 = 2^bit_length(int(span))</code> où <code>span = max(étendue x, étendue y)</code>, centré sur la boîte englobante (lattice n = 16 : span 4.5 → s0 = 8.0, x0 = -1.75, y0 = -2.5). Un nœud interne a EXACTEMENT quatre enfants [SO, SE, NO, NE] : quadrant <code>q = (px ≥ xm) + 2·(py ≥ ym)</code>. L'insertion : feuille vide → on dépose le corps ; feuille occupée → elle SE SCINDE en quatre et son corps descend ; corps à la MÊME position exacte → <strong>fusion de masse</strong> (pas de récursion infinie). Le centre de masse se met à jour en incrémental : <code>cx = (cx·m + x·m')/(m+m')</code>. Le tracé à la main (lattice n = 16) après 1/2/4/8/16 insertions donne 1/9/13/21/37 nœuds. À n = 1024, le quadtree ne compte que 1437 nœuds : l'arbre reste LINÉAIRE dans n, c'est le secret du O(N log N).</p>",
+      "consigne": "Implémentez <code>lattice(n)</code> — la lattice cisailée déterministe — <code>racine(pts)</code> — s0 = 2^bit_length(int(span)) centrée — <code>quadrant(nd, px, py)</code>, <code>sous(nd, i)</code>, <code>inserer(nd, x, y, m)</code> — avec fusion des doublons — <code>construire(pts)</code> — et <code>compte(nd, prof, acc)</code> — le comptage des nœuds.",
+      "depart": "../content/lecons/ch15_l2_depart.py",
+      "harness": "../content/lecons/ch15_l2_tests.py",
+      "hints": [
+        "Indice 1 : racine(pts) : span = max(max(xs) - min(xs), max(ys) - min(ys)) ; s0 = float(1 << max(1, int(span).bit_length())) ; x0 = (min(xs) + max(xs)) / 2 - s0 / 2 — CENTRÉE sur la boîte.",
+        "Indice 2 : inserer : M = nd['m'] + m ; nd['cx'] = (nd['cx'] * nd['m'] + x * m) / M — mise à jour incrémentale ; si enf is None et pt occupé : même position ? fusion : sinon scission en 4 et redescendre l'ancien corps.",
+        "Indice 3 : compte(nd, prof, acc) : acc['noeuds'] += 1 ; si enf is None : feuille occ. ou vide ; sinon récursion sur les 4 enfants — prof_max = max(acc['prof_max'], prof)."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-quadtree",
+          "role": "Le partitionnement spatial en quadtree, subdivision récursive en 4 enfants (EN, reformulé)"
+        },
+        {
+          "id": "r.wiki-barneshut",
+          "role": "L'arbre hiérarchique avec masse et centre de masse par nœud (EN, reformulé)"
+        }
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "La force et le critère θ",
+      "theorie_html": "<p>La force d'un nœud : si la feuille porte un corps distinct → force adoucie <code>f = G·m/(r²·√r²)</code> dirigée par <code>(dx, dy)</code> ; si le nœud est interne → le critère de Barnes-Hut : le nœud est « suffisamment loin » quand <strong>s/d &lt; θ</strong> STRICT (garde d &gt; 0 : un centre de masse confondu n'est jamais accepté — le nœud s'ouvre). Si le critère passe, TOUT le nœud devient UNE seule interaction (1 op comptée) ; sinon on récursive dans les quatre enfants. θ = 0 refuse tout : l'arbre dégénère en somme directe (n = 16 : 240 ops == n·(n−1)). Le TIE est le test de bord : un arbre fabriqué (s = 1.0, com (0;0)) vu depuis (1.0, 0) donne s/d = 1.0 exactement : θ = 1 REFUSE (4 ops), θ = 1+ε ACCEPTE (1 op) — un critère non strict (≤) serait rejeté. Ancres : corps 0 de lattice(16) à θ = 0.5 → fx = 2.5877629655465157, fy = 1.4586214093273082 (mots 0x11d693fd/0x4004b3bd et 0x6724e645/0x3ff75683 bit-exacts). Et BH(θ=0) contre somme directe : fx bit-identique, fy à 1 ULP (ordre de sommation arbre vs boucle).</p>",
+      "consigne": "Implémentez <code>force(nd, x, y, theta, ops)</code> — traversée avec critère STRICT s/d &lt; theta et comptage — <code>forces_toutes(rac, pts, theta)</code>, <code>forces_directes(pts)</code> et <code>arbre_tie()</code>.",
+      "depart": "../content/lecons/ch15_l3_depart.py",
+      "harness": "../content/lecons/ch15_l3_tests.py",
+      "hints": [
+        "Indice 1 : force (feuille) : dx = px - x ; dy = py - y ; si dx == 0 et dy == 0 → (0, 0) sans compter ; ops[0] += 1 ; r2 = dx*dx + dy*dy + EPS*EPS ; t = sqrt(r2) ; f = G * pm / (r2 * t) → (f*dx, f*dy).",
+        "Indice 2 : force (interne) : d2 = dx*dx + dy*dy ; d = sqrt(d2) ; si d > 0 et nd['s'] / d < theta → 1 op, sinon récursion dans les 4 enfants — le critère est STRICT : s/d == θ refuse et ouvre.",
+        "Indice 3 : forces_directes : double boucle j != i, r2 = dx*dx + dy*dy + EPS*EPS, f = G * pm / (r2 * sqrt(r2)) — la même force adoucie sans arbre."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-barneshut",
+          "role": "Le critère d'ouverture s/d < θ, dégénérescence en somme directe à θ = 0 (EN, reformulé)"
+        },
+        {
+          "id": "r.nature-barnes",
+          "role": "Le calcul de force multipolaire tronqué au monopôle (EN, cité)"
+        },
+        {
+          "id": "r.wiki-nbody",
+          "role": "Le problème à N corps gravitationnel de référence (FR, reformulé)"
+        }
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "Conservation et précision",
+      "theorie_html": "<p>Un intégrateur se juge à ce qu'il CONSERVE. L'énergie totale <code>E = Σ ½·m·v² − Σ G·m·m'/√(r²+ε²)</code> — l'Euler symplectique (<code>v += a·dt</code> POUR TOUS, puis <code>x += v·dt</code> POUR TOUS) ne la conserve pas exactement mais l'ENCADRE : la dérive <code>E/E0 − 1</code> reste petite et bornée. Équipement : lattice(100) en rotation solide (ω = 0.5 autour de (6.75, 4.5)), E0 = -1045.882835194802. Les dérives après 10/50/100 pas : θ = 0 → 0.0003505782207586794 / 0.00226296912563706 / 0.009117140317608463 ; θ = 0.5 → 0.0003009401001750067 / 0.002486232873668337 / 0.011565797473732431. Honnêteté : à 10 pas, θ = 0.5 dérive MOINS qu'à θ = 0 — l'approximation d'arbre n'est pas un contrôle d'erreur monotone, la non-monotonie est dite telle quelle. L'erreur relative de force à θ = 0.5 (n = 100) vaut au maximum 0.01783688136844343 (moyenne 0.004887425921369286) ; à θ = 0 elle tombe à 2.928900939993006e-15 (le bit près). Cohérence F/U par différence finie locale : ~1e-7.</p>",
+      "consigne": "Implémentez <code>energie(pts, vit)</code> — cinétique + potentielle adoucie — <code>vitesses_rotation(pts)</code> — centre et ω = 0.5 — <code>pas(pts, vit, theta)</code> — Euler symplectique à deux boucles avec arbre reconstruit — <code>evolue(pts, vit, theta, npas)</code> et <code>erreur_forces(pts, theta)</code>.",
+      "depart": "../content/lecons/ch15_l4_depart.py",
+      "harness": "../content/lecons/ch15_l4_tests.py",
+      "hints": [
+        "Indice 1 : energie : cin = Σ 0.5 * m * (vx² + vy²) ; pot = Σ −G * m * m' / sqrt(dx² + dy² + EPS²) sur i < j — l'adoucissement EPS protège des divergences.",
+        "Indice 2 : pas(pts, vit, theta) : rac = construire(pts) ; F = forces_toutes(...) ; nv[i] = (vit[i][0] + F[i][0] * DT, ...) POUR TOUS i ; puis npts[i] = (p[0] + nv[i][0] * DT, ...) POUR TOUS i — contrat symplectique.",
+        "Indice 3 : erreur_forces : err_i = ‖F_BH − F_dir‖ / ‖F_dir‖ ; max et moyenne — à θ = 0 l'erreur tombe au bit près (2.9e−15, ordre de sommation)."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-nbody",
+          "role": "L'énergie mécanique d'un système à N corps (cinétique + potentielle) (FR, reformulé)"
+        },
+        {
+          "id": "r.compphysics",
+          "role": "L'intégrateur Euler symplectique et le contrôle de dérive d'énergie (EN, reformulé)"
+        },
+        {
+          "id": "r.scilectures",
+          "role": "Conventions de mesure et précision numérique (EN, reformulé)"
+        }
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "Ops, poids et chrono",
+      "theorie_html": "<p>Le projet se valide en MESURANT, et chaque mesure a son statut. Les OPS (le compteur de la leçon 3) sont EXACTES et ancrables : la cascade des gains à θ = 0.5 — n = 200 : 13900 ops contre 39800 directs (×2.8633093525180), n = 500 : 46801 contre 249500 (×5.3310826691737), n = 1000 : 106625 contre 999000 (×9.3692848769050), n = 2000 : 259419 contre 3998000 (×15.4113615425239) — le gain CROÎT avec n, signature du O(N log N). Le POIDS : l'arbre en dicts — comptes de nœuds EXACTS (37 à n = 16, 1437 à n = 1024) ; le getsizeof des dicts n'est ancrable qu'en RELATIONS : feuille et interne pèsent identiquement, et un dict vide pèse moins — les valeurs dépendent de l'environnement, jamais ancrées. Les CHRONOS : perf_counter mesure des ms vivants, JAMAIS ancrés — et au même compte d'ops (39800, N = 200, θ = 0), la traversée d'arbre coûte ~3× la boucle directe (~58 ms contre ~19,7 ms) : le bon algorithme ne se juge pas en ms seuls, c'est pour cela qu'on compte les opérations.</p>",
+      "consigne": "Implémentez <code>gain_mesure(n, theta=0.5)</code> — (ops_bh, ops_direct, gain) mesurés par le compteur — <code>poids_modele(pts)</code> — structure de l'arbre — <code>relations_getsizeof()</code> — feuille==interne, {}<feuille — <code>chrono_direct(pts)</code> et <code>chrono_bh(pts, theta)</code> — perf_counter non ancrés.",
+      "depart": "../content/lecons/ch15_l5_depart.py",
+      "harness": "../content/lecons/ch15_l5_tests.py",
+      "hints": [
+        "Indice 1 : gain_mesure(n, theta=0.5) : pts = lattice(n) ; ops_bh = forces_toutes(construire(pts), pts, theta)[1] ; gain = n * (n - 1) / ops_bh — le COMPTEUR, pas le chrono.",
+        "Indice 2 : poids_modele(pts) : compte(construire(pts), 0, acc) — {'noeuds', 'feuilles_occ', 'feuilles_vides', 'prof_max'} ; 37 à n = 16, 1437 à n = 1024.",
+        "Indice 3 : chrono_* : t0 = time.perf_counter() ; ... ; return time.perf_counter() - t0 — JAMAIS d'assert sur la valeur : type float et positivité seulement."
+      ],
+      "sources": [
+        {
+          "id": "r.py-time",
+          "role": "time.perf_counter pour les chronos indicatifs non ancrés (EN, reformulé)"
+        },
+        {
+          "id": "r.wiki-complexite",
+          "role": "Complexité temporelle et spatiale : O(N log N) vs O(N²) (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-landau",
+          "role": "Comparaison asymptotique et signature du gain croissant (FR, reformulé)"
+        },
+        {
+          "id": "r.scilectures",
+          "role": "Conventions de benchmarking rigoureux (EN, reformulé)"
+        }
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "La suite de validation",
+    "theorie_html": "<p>Un projet se livre avec sa <strong>SUITE DE VALIDATION</strong>, pas avec une capture d'écran. <code>validation(n=100, theta=0.5, pas_v=50)</code> rend un dict à QUATRE familles — la grille du cahier des charges appliquée au produit fini. 'physique' : l'erreur de force max contre la directe (0.01783688136844343 à θ = 0.5), la dérive d'énergie après pas_v pas (0.002486232873668337 à 50 pas), la cohérence force/potentiel (1.004008509732587e-07) ; 'code' : la structure de l'arbre à t = 0 (181 nœuds, 100 feuilles occupées, 36 vides, prof 4, internes 45) et les DEUX gardes (dupliqué fusionné, critère strict) ; 'performance' : ops_direct 9900, ops_bh 5392, gain 1.836053412462908 ; 'honnetete' : l'erreur à θ = 0 (2.928900939993006e-15 — le bit près) et <code>temps_ancres: False</code> (la suite elle-même refuse d'ancrer un temps). Le harnais recalcule les quatre familles avec ses PROPRES recopies des briques (oracle indépendant) et rejoue les miroirs : θ = 0 → gain 1.0 EXACT, drift 0.00226296912563706 ; pas_v = 10 → drift 0.0003009401001750067 ; n = 200 θ = 0.5 → gain 2.8633093525180. Le rapport final du projet tient dans ce dictionnaire.</p>",
+    "consigne": "Recopiez des leçons 1-5 : <code>familles</code>, <code>cahier_des_charges</code>, <code>retenu</code>, <code>ops_direct</code>, <code>gain_ops</code>, <code>lattice</code>, <code>racine</code>, <code>quadrant</code>, <code>sous</code>, <code>inserer</code>, <code>construire</code>, <code>compte</code>, <code>force</code>, <code>forces_toutes</code>, <code>forces_directes</code>, <code>arbre_tie</code>, <code>energie</code>, <code>vitesses_rotation</code>, <code>pas</code>, <code>evolue</code>, <code>erreur_forces</code> ; implémentez <code>validation(n=100, theta=0.5, pas_v=50)</code> qui rend le dict de QUATRE clés : {\"physique\": {erreur_force_max, drift, coherence}, \"code\": {noeuds, feuilles_occ, feuilles_vides, prof_max, internes, duplique_fusionne, critere_strict}, \"performance\": {ops_direct, ops_bh, gain}, \"honnetete\": {erreur_theta0_max, temps_ancres: False}}.",
+    "depart": "../content/lecons/ch15_defi_depart.py",
+    "harness": "../content/lecons/ch15_defi_tests.py",
+    "hints": [
+      "Indice 1 : validation : construisez l'arbre UNE fois pour les forces (erreur + ops), et laissez evolue() / pas() reconstruire l'arbre à chaque pas pour la dérive.",
+      "Indice 2 : code : compte(construire(lattice(n)), 0, acc) — internes = noeuds - feuilles_occ - feuilles_vides ; duplique_fusionne et critere_strict : exécutez les deux tests de garde.",
+      "Indice 3 : honnetete : erreur_theta0_max = erreur_forces(pts, 0.0)[0] (2.9e−15 — le bit près) ; temps_ancres = False — le contrat d'honnêteté déclaré."
+    ],
+    "sources": [
+      {
+        "id": "r.plos-wilson",
+        "role": "La validation par critères structurés selon 4 familles (EN, reformulé)"
+      },
+      {
+        "id": "r.wiki-barneshut",
+        "role": "La simulation complète Barnes-Hut validée de bout en bout (EN, reformulé)"
+      },
+      {
+        "id": "r.nature-barnes",
+        "role": "Les garanties de précision et de performance de l'algorithme (EN, cité)"
+      }
+    ]
+  }
+}

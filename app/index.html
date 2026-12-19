@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>physim-lab — Chapitre 1 : Algèbre linéaire pour la physique</title><!-- KaTeX (rendu mathématique). Dégrade gracieusement en LaTeX brut si non chargé. -->
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header id="barre-haut">
+  <div id="titre-chapitre">
+    <span class="etiquette" id="etiquette-chapitre">CHAPITRE 1</span>
+    <select id="sel-chapitre" aria-label="Choix du chapitre"></select>
+    <h1 id="titre-chapitre-h1">Algèbre linéaire pour la physique</h1>
+    <div id="objectif">Chargement…</div>
+  </div>
+  <div id="bloc-progression">
+    <div id="barre-progression" title="Progression du chapitre">
+      <div id="barre-remplie"></div>
+    </div>
+    <div id="texte-progression">0 / 6</div>
+  </div>
+  <div id="actions-haut">
+    <button id="btn-clair" title="Basculer clair/sombre">🌒</button>
+  </div>
+</header>
+
+<main id="layout">
+  <!-- A. PANNEAU LEÇON -->
+  <section id="zone-lecon" class="panneau">
+    <nav id="liste-etapes" aria-label="Étapes du chapitre"></nav>
+    <article id="lecontenu">…</article>
+  </section>
+
+  <!-- B. ÉDITEUR -->
+  <section id="zone-editeur" class="panneau">
+    <div id="editeur-titre">
+      <span>Éditeur</span>
+      <span id="etat-moteur" class="puce">moteur : initialisation…</span>
+    </div>
+    <div id="editeur-cadre">
+      <pre id="gutter" aria-hidden="true">1</pre>
+      <textarea id="editeur" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    </div>
+    <div id="editeur-actions">
+      <button id="btn-exec" class="bouton principal">Exécuter</button>
+      <button id="btn-verifier" class="bouton secondaire">Vérifier</button>
+      <span id="editeur-statut"></span>
+    </div>
+    <div id="zone-indices"></div>
+  </section>
+
+  <!-- C. VUE LIVE + INSPECTEUR -->
+  <section id="zone-labo" class="panneau">
+    <div id="labo-titre">
+      <span id="labo-nom">Laboratoire « Atelier de transformation »</span>
+      <select id="labo-mode" aria-label="Mode du laboratoire">
+        <option value="transforme">Transformer</option>
+        <option value="spectre">Spectre</option>
+        <option value="trajectoire">Trajectoire</option>
+      </select>
+    </div>
+    <canvas id="labo-canvas" width="640" height="430" aria-label="Vue live de simulation"></canvas>
+    <div id="inspecteur">
+      <label>θ <span id="v-theta">0°</span>
+        <input type="range" id="r-theta" min="-180" max="180" step="1" value="0"></label>
+      <label>k<sub>x</sub> <span id="v-kx">1.00</span>
+        <input type="range" id="r-kx" min="-2" max="2" step="0.05" value="1"></label>
+      <label>k<sub>y</sub> <span id="v-ky">1.00</span>
+        <input type="range" id="r-ky" min="-2" max="2" step="0.05" value="1"></label>
+      <label>c <span id="v-c">0.00</span>
+        <input type="range" id="r-c" min="-1" max="1" step="0.05" value="0"></label>
+      <label>t <span id="v-t">1.00</span>
+        <input type="range" id="r-t" min="0" max="1" step="0.01" value="1"></label>
+      <div id="labo-affichages">
+        <label><input type="checkbox" id="cb-grille" checked> grille</label>
+        <label><input type="checkbox" id="cb-base" checked> vecteurs de base</label>
+        <label><input type="checkbox" id="cb-nuage"> nuage (200 pts)</label>
+        <label><input type="checkbox" id="cb-spectre"> spectre</label>
+      </div>
+      <div id="labo-prefab">
+        <button class="bouton micro" data-prefab="identite">Identité</button>
+        <button class="bouton micro" data-prefab="rot90">Rotation 90°</button>
+        <button class="bouton micro" data-prefab="cisaille">Cisaille</button>
+        <button class="bouton micro" data-prefab="miroir">Miroir</button>
+        <button class="bouton micro" data-prefab="singularite">Singularité</button>
+      </div>
+    </div>
+
+    <!-- Inspecteur du Chapitre 2 : « L'erreur selon l'ordre » (SPEC_CH02.md §5) -->
+    <div id="inspecteur-2" class="cache">
+      <label>fonction <span id="v-fonction">cos</span>
+        <select id="r-fonction" aria-label="Fonction approchée">
+          <option value="exp">exp</option>
+          <option value="sin">sin</option>
+          <option value="cos" selected>cos</option>
+        </select></label>
+      <label>rayon R <span id="v-rayon">2.0</span>
+        <input type="range" id="r-rayon" min="0.5" max="5" step="0.5" value="2"></label>
+      <label>ordre n <span id="v-ordre">12</span>
+        <input type="range" id="r-ordre" min="0" max="40" step="1" value="12"></label>
+      <div id="labo-affichages">
+        <label><input type="checkbox" id="cb-log" checked> échelle log₁₀</label>
+        <label><input type="checkbox" id="cb-seuil" checked> seuil 1e-4 &amp; n_min</label>
+      </div>
+      <p class="labo-note">E(n) = max<sub>x∈[−R,R]</sub> |f(x) − P<sub>n</sub>(x)| — R = rayon de la grille (601 points) ;
+        ε<sub>machine</sub> = 2.22e-16 (plancher affiché en vert).</p>
+    </div>
+
+    <!-- Inspecteur du Chapitre 3 : « Diffusion en direct » (SPEC_CH03.md §5) -->
+    <div id="inspecteur-3" class="cache">
+      <label>r = Δt/Δx² <span id="v-cfl">0.35</span>
+        <input type="range" id="r-cfl" min="0.10" max="1.20" step="0.02" value="0.35"></label>
+      <label>pas m <span id="v-pas">50</span>
+        <input type="range" id="r-pas" min="0" max="400" step="5" value="50"></label>
+      <div id="labo-affichages">
+        <label><input type="checkbox" id="cb-profil" checked> profil initial</label>
+        <label><input type="checkbox" id="cb-damier"> damier 0.5·(−1)ʲ</label>
+        <label><input type="checkbox" id="cb-bumerang"> énergie ‖u‖₂ vs m</label>
+      </div>
+      <p class="labo-note">u₀ = bosse sin²(πx) sur [0, 1] (J = 161 points, bords figés) ;
+        r ≤ ½ ⇒ mélange convexe (la bosse s'étale) — r &gt; ½ ⇒ le mode damier explose.</p>
+    </div>
+
+    <!-- Inspecteur du Chapitre 4 : « Le duel en direct » (SPEC_CH04.md §3) -->
+    <div id="inspecteur-4" class="cache">
+      <label>noyau <span id="v-noyau">somme des carrés</span>
+        <select id="r-noyau" aria-label="Noyau benchmarké">
+          <option value="somme" selected>somme des carrés</option>
+          <option value="diffusion">pas de diffusion</option>
+        </select></label>
+      <label>taille N (10^n) <span id="v-taille">10 000</span>
+        <input type="range" id="r-taille" min="3" max="6" step="0.25" value="4"></label>
+      <label>répétitions max <span id="v-reps">3</span>
+        <input type="range" id="r-reps" min="1" max="8" step="1" value="3"></label>
+      <button id="btn-mesurer" class="bouton principal">Mesurer</button>
+      <p class="labo-note">Préchauffage non compté + répétitions adaptatives, min des mesures
+        (time.perf_counter) — méthode de la leçon 4. N = 10^curseur (1 000 → 1 000 000, en
+        NumPy réel via le moteur). Un changement de contrôle invalide la dernière mesure.</p>
+    </div>
+
+    <!-- Inspecteur du Chapitre 5 : « Dérive d'énergie en direct » (SPEC_CH05.md §3) -->
+    <div id="inspecteur-5" class="cache">
+      <label>noyau <span id="v-noyau-euler">oscillateur harmonique</span>
+        <select id="r-noyau-euler" aria-label="Noyau du pas d'Euler">
+          <option value="oscillateur" selected>oscillateur harmonique</option>
+          <option value="chute">chute avec frottement</option>
+        </select></label>
+      <label>pas Δt <span id="v-dt-euler">0.050</span>
+        <input type="range" id="r-dt-euler" min="-3" max="-0.5" step="0.1" value="-1.3"></label>
+      <label>frottement γ <span id="v-gamma-euler">0.60</span>
+        <input type="range" id="r-gamma-euler" min="0.2" max="2" step="0.05" value="0.6"></label>
+      <div id="labo-affichages">
+        <label><input type="checkbox" id="cb-exacte-euler" checked> solution exacte / formule</label>
+      </div>
+      <p class="labo-note">Euler explicite, mêmes conventions que les leçons : la vitesse avance d'abord
+        (ancienne v), la position avec l'ANCIENNE v (retard d'un pas, assumé). Oscillateur : bande
+        E(t)/E₀ mesurée contre la formule (1 + Δt²)^n — dérive EXACTE. Chute : fenêtre jusqu'au sol
+        (H = 2 m, v_lim = g/γ) — γ n'agit QUE sur ce noyau.</p>
+    </div>
+
+    <!-- Inspecteur du Chapitre 6 : « Duel d'énergie en direct » (SPEC_CH06.md §3) -->
+    <div id="inspecteur-6" class="cache">
+      <label>pas Δt <span id="v-dt-rk4">0.25</span>
+        <input type="range" id="r-dt-rk4" min="0.10" max="0.40" step="0.01" value="0.25"></label>
+      <label>nombre n <span id="v-n-rk4">50</span>
+        <input type="range" id="r-n-rk4" min="10" max="60" step="5" value="50"></label>
+      <div id="labo-affichages">
+        <label><input type="checkbox" id="cb-exacte-rk4" checked> exact cos(t) / formules fermées</label>
+      </div>
+      <p class="labo-note">Le duel impose (x₀, v₀) = (1, 0) et l'oscillateur ω = 1, sans frottement : les
+        trois intégrateurs partent du même état, avec les formules des leçons — Euler explicite (l'ANCIENNE
+        v), symplectique (la v FRAÎCHE), RK4 (quatre pentes 1-2-2-1). Bande E(t)/E₀ des trois, contre les
+        fermes (1 + Δt²)^n (Euler) et (a² + b²)^n (RK4) en pointillé.</p>
+    </div>
+
+    <!-- Inspecteur du Chapitre 7 : « Espace des phases en direct » (SPEC_CH07.md §3) -->
+    <div id="inspecteur-7" class="cache">
+      <label>θ₁₀ <span id="v-th1-phases">2.80 rad</span>
+        <input type="range" id="r-th1-phases" min="0.5" max="3.0" step="0.05" value="2.8"></label>
+      <label>θ₂₀ <span id="v-th2-phases">2.20 rad</span>
+        <input type="range" id="r-th2-phases" min="0.0" max="2.5" step="0.05" value="2.2"></label>
+      <label>durée t <span id="v-duree-phases">10 s</span>
+        <input type="range" id="r-duree-phases" min="2" max="20" step="1" value="10"></label>
+      <div id="labo-affichages">
+        <label><input type="checkbox" id="cb-jumelle-phases" checked> superposer la jumelle orange</label>
+      </div>
+      <p class="labo-note">Le double pendule (m = L = g = 1) tourne en RK4, Δt = 0.002 s figé, y = (θ₁, θ₂,
+        ω₁, ω₂) — plan de phase (θ₁, ω₁) à échelle automatique. La jumelle AFFICHÉE part à θ₁ + 0.001 :
+        écart EXAGÉRÉ pour être VISIBLE (cent mille fois le 1e-8 honnête des leçons — à 1e-8 les deux courbes
+        se recouvrent entièrement). Chaque trace garde SA PROPRE E₀ dans la bande d'énergie (le piège du défi).</p>
+    </div>
+
+    <!-- Inspecteur du Chapitre 8 : « Sphère de Bloch en direct » (SPEC_CH08.md §3) -->
+    <div id="inspecteur-8" class="cache">
+      <label>θ (latitude) <span id="v-theta-bloch">1.05 rad</span>
+        <input type="range" id="r-theta-bloch" min="0" max="3.14159" step="0.01" value="1.0472"></label>
+      <label>φ (longitude) <span id="v-phi-bloch">0.79 rad</span>
+        <input type="range" id="r-phi-bloch" min="-3.14159" max="3.14159" step="0.01" value="0.7854"></label>
+      <div id="labo-affichages">
+        <label><input type="checkbox" id="cb-proj-bloch" checked> afficher les projections</label>
+      </div>
+      <p class="labo-note">Le qubit |ψ(θ, φ)⟩ = cos(θ/2)|0⟩ + e^(iφ)·sin(θ/2)|1⟩ : flèche bleue = ⟨σ⟩ sur la
+        sphère wireframe (2 latitudes + 6 méridiennes) — glisser la sphère pour tourner la VUE (yaw libre +
+        tangage borné), les curseurs figurent l'ÉTAT. La mesure EST Born : le panneau affiche P₀/P₁
+        CALCULÉES (P₀ = cos²(θ/2) = (1+z)/2, l'écart s'affiche en direct), jamais un tirage.</p>
+    </div>
+
+    <!-- Inspecteur du Chapitre 9 : « Diffusion thermique 2D en direct » (SPEC_CH09.md §3) -->
+    <div id="inspecteur-9" class="cache">
+      <label>r (rx = ry) <span id="v-diff2d-r">0.20</span>
+        <input type="range" id="r-diff2d-r" min="0.05" max="0.49" step="0.01" value="0.20"></label>
+      <label>vitesse <span id="v-diff2d-vitesse">6 pas/image</span>
+        <input type="range" id="r-diff2d-vitesse" min="1" max="30" step="1" value="6"></label>
+      <label>pinceau <span id="v-diff2d-pinceau">σ = 3.2</span>
+        <input type="range" id="r-diff2d-pinceau" min="1.0" max="8.0" step="0.1" value="3.2"></label>
+      <div id="labo-affichages">
+        <label><input type="checkbox" id="cb-diff2d-iso" checked> isolignes</label>
+        <button id="btn-diff2d-reset" class="bouton micro">Repartir de la source</button>
+      </div>
+      <p class="labo-note">La plaque 64×48 refroidit par FTCS 2D (le pas_chaleur_2d de la leçon 5, miroir
+        bit-exact en JS), bords froids, source gaussienne σ = 3.2 au centre. Le verdict 2D
+        (rx + ry ≤ 1/2) et le bilan de perte s'affichent en direct ; la peinture ajoute de la
+        chaleur, les bords restent froids. Au-delà de r = 0.25 la plaque EXPLOSE visiblement.</p>
+    </div>
+    <div id="inspecteur-10" class="cache">
+      <label>hauteur V₀ <span id="v-paquet-v0">V₀ = 1.00 (barrière)</span>
+        <input type="range" id="r-paquet-v0" min="-1.5" max="1.5" step="0.05" value="1.0"></label>
+      <label>largeur a <span id="v-paquet-a">a = 0.60</span>
+        <input type="range" id="r-paquet-a" min="0.2" max="1.5" step="0.05" value="0.6"></label>
+      <label>impulsion p₀ <span id="v-paquet-p0">p₀ = 1.00 · E_c = 0.50</span>
+        <input type="range" id="r-paquet-p0" min="0.6" max="2.0" step="0.05" value="1.0"></label>
+      <label>vitesse <span id="v-paquet-vitesse">6 pas/image</span>
+        <input type="range" id="r-paquet-vitesse" min="1" max="30" step="1" value="6"></label>
+      <div id="labo-affichages">
+        <button id="btn-paquet-reset" class="bouton micro">Repartir du paquet</button>
+      </div>
+      <p class="labo-note">V₀ négatif = puits (bleu), positif = barrière (ocre) ; changer p₀ repart
+        du paquet ; la console affiche norme, ⟨x⟩, E = ⟨Ĥ⟩, T mesuré et T analytique en direct.</p>
+    </div>
+    <div id="inspecteur-11" class="cache">
+      <div class="lab11-grille">
+        <button class="bouton micro lab11-porte" data-op="X:0">X₀</button>
+        <button class="bouton micro lab11-porte" data-op="Z:0">Z₀</button>
+        <button class="bouton micro lab11-porte" data-op="H:0">H₀</button>
+        <button class="bouton micro lab11-porte" data-op="S:0">S₀</button>
+        <button class="bouton micro lab11-porte" data-op="Y:0">Y₀</button>
+        <button class="bouton micro lab11-porte" data-op="X:1">X₁</button>
+        <button class="bouton micro lab11-porte" data-op="Z:1">Z₁</button>
+        <button class="bouton micro lab11-porte" data-op="H:1">H₁</button>
+        <button class="bouton micro lab11-porte" data-op="S:1">S₁</button>
+        <button class="bouton micro lab11-porte" data-op="Y:1">Y₁</button>
+        <button class="bouton micro lab11-cnot" data-op="C:0>1">CNOT 0→1</button>
+        <button class="bouton micro lab11-cnot" data-op="C:1>0">CNOT 1→0</button>
+      </div>
+      <div id="labo-affichages">
+        <button id="btn-lab11-pop" class="bouton micro">Retirer la dernière porte</button>
+        <button id="btn-lab11-clear" class="bouton micro">Vider le circuit</button>
+        <button class="bouton micro" data-preset="bell">Bell Φ⁺</button>
+        <button class="bouton micro" data-preset="psi">Bell Ψ⁺</button>
+        <button class="bouton micro" data-preset="unif">Uniforme</button>
+        <button class="bouton micro" data-preset="prod">Produit</button>
+      </div>
+      <p class="labo-note">Pose des portes sur les fils (circuit limité à 12 portes) — l'histogramme affiche
+        les PROBABILITÉS de mesure (règle de Born), jamais un tirage ; la concurrence trahit l'intrication.</p>
+    </div>
+    <div id="inspecteur-12" class="cache">
+      <div id="labo-affichages">
+        <button class="bouton micro lab12-mode" data-mode="ising">Ising</button>
+        <button class="bouton micro lab12-mode" data-mode="integ">Intégration</button>
+      </div>
+      <label>température T <span id="v-lab12-t">T = 2.00 (ferro)</span>
+        <input type="range" id="lab12-t" min="0.5" max="5" step="0.05" value="2.0"></label>
+      <label>vitesse <span id="v-lab12-vitesse">6 balayages/image</span>
+        <input type="range" id="lab12-vitesse" min="1" max="30" step="1" value="6"></label>
+      <div id="labo-affichages">
+        <button id="btn-lab12-plus1k" class="bouton micro">+1 000 points</button>
+        <button id="btn-lab12-plus10k" class="bouton micro">+10 000 points</button>
+        <button id="btn-lab12-repartir" class="bouton micro">Repartir</button>
+      </div>
+      <p class="labo-note">Le hasard est SEMÉ : mulberry32 graine 42 (Ising) et 43 (Intégration) — Repartir
+        re-seed et relance exactement la même physique ; les boutons +N n'agissent qu'en mode Intégration
+        (cap 200 000 points) ; T et vitesse n'agissent qu'en mode Ising.</p>
+    </div>
+    <div id="inspecteur-13" class="cache">
+      <div id="labo-affichages" class="lab13-boutons">
+        <button class="bouton micro lab13-moteur" data-moteur="naif">Naïf</button>
+        <button class="bouton micro lab13-moteur" data-moteur="plat">Plat</button>
+        <button class="bouton micro lab13-moteur" data-moteur="sym">Symétrie</button>
+      </div>
+      <label>corps N <span id="v-lab13-n">N = 200 · 19 900 paires</span>
+        <input type="range" id="lab13-n" min="100" max="1600" step="100" value="200"></label>
+      <div id="labo-affichages">
+        <button id="btn-lab13-repartir" class="bouton micro">Repartir</button>
+      </div>
+      <p class="labo-note">Trois moteurs, UNE physique : naïf ≡ plat ≡ symétrie au bit (le pont le prouve) —
+        le curseur N est le levier O(N²), les ms sont mesurés en direct, jamais ancrés.</p>
+    </div>
+    <div id="inspecteur-14" class="cache">
+      <label>qubits N <span id="v-lab14-n">N = 10 · 1 024 amplitudes</span>
+        <input type="range" id="lab14-n" min="1" max="30" step="1" value="10"></label>
+      <label>bond χ <span id="v-lab14-chi">χ = 8 · plafond 8</span>
+        <input type="range" id="lab14-chi" min="1" max="32" step="1" value="8"></label>
+      <div id="labo-affichages">
+        <button id="btn-lab14-mesurer" class="bouton micro">Mesurer</button>
+      </div>
+      <p class="labo-note">Le curseur N est le levier 2^N : le dense double à chaque qubit (1 Gio à N = 26,
+        1 Tio à N = 36, 1 Pio à N = 46), l'MPS plafonne à χ — les ms sont mesurés en direct, jamais ancrés ;
+        au-delà de N = 22, l'allocation est REFUSÉE (16·2^N &gt; 64 Mio) — le mur vécu.</p>
+    </div>
+    <div id="inspecteur-15" class="cache">
+      <label>ouverture θ <span id="v-lab15-theta">θ = 0.50</span>
+        <input type="range" id="lab15-theta" min="0" max="1" step="0.05" value="0.5"></label>
+      <label>corps N <span id="v-lab15-n">N = 100</span>
+        <input type="range" id="lab15-n" min="16" max="500" step="1" value="100"></label>
+      <div id="labo-affichages">
+        <button id="btn-lab15-lecture" class="bouton micro">Lecture</button>
+        <button id="btn-lab15-reinit" class="bouton micro">Réinitialiser</button>
+      </div>
+      <p class="labo-note">Le curseur θ est le levier de l'approximation : θ = 0 refuse tout (l'arbre dégénère en somme directe, ops == N²), θ = 1 accepte tôt (moins d'ops, plus d'erreur) — l'overlay montre les nœuds que le corps sentinelle a OUVERTS ; les ops sont comptés EXACTEMENT, les ms sont mesurés en direct, jamais ancrés.</p>
+    </div>
+    <div id="inspecteur-16" class="cache">
+      <label>raideur λ <span id="v-lab16-lam">λ = 50</span>
+        <input type="range" id="lab16-lam" min="5" max="100" step="1" value="50"></label>
+      <label>pas n <span id="v-lab16-n">n = 20 · z = 2.500</span>
+        <input type="range" id="lab16-n" min="8" max="40" step="1" value="20"></label>
+      <div id="labo-affichages">
+        <button class="bouton micro" data-lab16-preset="50,20">λ=50, n=20</button>
+        <button class="bouton micro" data-lab16-preset="50,10">λ=50, n=10</button>
+        <button class="bouton micro" data-lab16-preset="100,20">λ=100, n=20</button>
+        <button class="bouton micro" data-lab16-preset="5,20">λ=5, n=20</button>
+      </div>
+      <p class="labo-note">y' = −λy, y₀ = 1, dt = 1/n, z = λ·dt : facteurs R(z) — explicite 1−z, RK4, implicite 1/(1+z) — et suites y_k = R(z)^k. Échelle log₁₀ de |y_k| ; le seuil |y| = 1 est tracé en pointillé ; les facteurs et compteurs sont EXACTS, aucun temps n'est ancré.</p>
+    </div>
+  </section>
+
+  <!-- D. CONSOLE -->
+  <section id="zone-console" class="panneau">
+    <div class="console-bloc">
+      <h3>Sortie Python</h3>
+      <pre id="c-sortie" class="console-sortie">—</pre>
+    </div>
+    <div class="console-bloc">
+      <h3>Diagnostics de tests</h3>
+      <div id="c-tests" class="console-sortie">—</div>
+    </div>
+    <div class="console-bloc">
+      <h3>Métriques du laboratoire</h3>
+      <pre id="c-labo" class="console-sortie">—</pre>
+    </div>
+  </section>
+</main>
+
+<footer id="barre-bas">
+  <span>physim-lab — prototype (Étape 19 : 16 chapitres) · Python exécuté localement en bac-à-sable WebAssembly</span>
+  <button id="btn-reinit" class="bouton micro">Réinitialiser ma progression</button>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

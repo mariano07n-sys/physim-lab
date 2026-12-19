@@ -1,0 +1,83 @@
+import math
+
+def lattice(n):
+    k = int(math.isqrt(n - 1)) + 1 if n > 1 else 1
+    return [(float(i % k) + 0.5 * float(i // k), float(i // k), 1.0) for i in range(n)]
+
+def sous(nd, i):
+    s2 = nd["s"] / 2.0
+    return {
+        "x0": nd["x0"] + (s2 if i % 2 == 1 else 0.0),
+        "y0": nd["y0"] + (s2 if i >= 2 else 0.0),
+        "s": s2,
+        "m": 0.0,
+        "cx": 0.0,
+        "cy": 0.0,
+        "enf": None,
+        "pt": None,
+    }
+
+def quadrant(nd, px, py):
+    q = 0
+    if px >= nd["x0"] + nd["s"] / 2.0:
+        q += 1
+    if py >= nd["y0"] + nd["s"] / 2.0:
+        q += 2
+    return q
+
+def inserer(nd, x, y, m):
+    M = nd["m"] + m
+    nd["cx"] = (nd["cx"] * nd["m"] + x * m) / M
+    nd["cy"] = (nd["cy"] * nd["m"] + y * m) / M
+    nd["m"] = M
+    if nd["enf"] is None and nd["pt"] is None:
+        nd["pt"] = (x, y, m)
+        return
+    if nd["enf"] is None:
+        px, py, pm = nd["pt"]
+        if px == x and py == y:
+            nd["pt"] = (px, py, pm + m)
+            return
+        nd["enf"] = [sous(nd, i) for i in range(4)]
+        f = nd["enf"][quadrant(nd, px, py)]
+        f["pt"] = (px, py, pm)
+        f["m"] = pm
+        f["cx"] = px
+        f["cy"] = py
+        nd["pt"] = None
+    inserer(nd["enf"][quadrant(nd, x, y)], x, y, m)
+
+def racine(pts):
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    span = max(max(xs) - min(xs), max(ys) - min(ys))
+    s0 = float(1 << max(1, int(span).bit_length()))
+    return {
+        "x0": (min(xs) + max(xs)) / 2.0 - s0 / 2.0,
+        "y0": (min(ys) + max(ys)) / 2.0 - s0 / 2.0,
+        "s": s0,
+        "m": 0.0,
+        "cx": 0.0,
+        "cy": 0.0,
+        "enf": None,
+        "pt": None,
+    }
+
+def construire(pts):
+    r = racine(pts)
+    for p in pts:
+        inserer(r, p[0], p[1], p[2])
+    return r
+
+def compte(nd, prof, acc):
+    acc["noeuds"] += 1
+    if prof > acc["prof_max"]:
+        acc["prof_max"] = prof
+    if nd["enf"] is None:
+        if nd["pt"] is not None:
+            acc["feuilles_occ"] += 1
+        else:
+            acc["feuilles_vides"] += 1
+        return
+    for e in nd["enf"]:
+        compte(e, prof + 1, acc)

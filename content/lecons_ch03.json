@@ -1,0 +1,124 @@
+{
+  "chapitre": 3,
+  "titre": "Discrétisation et erreurs numériques",
+  "objectif": "À la fin du chapitre : discrétiser un problème complet — quadrature par trapèzes avec ordre observé, dérivée sur grille, extrapolation de Richardson, premier schéma de la chaleur explicite vectorisé — et trouver numériquement la limite CFL (r ≤ ½) par le rayon spectral.",
+  "duree_estimee": "≈ 2 h 20",
+  "progression_total": 6,
+  "temps_execution_max_s": 12,
+  "labo_type": "diffusion",
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "Discrétiser : les grilles et le pas",
+      "theorie_html": "<p>Discrétiser = remplacer un continu (fonction, intégrale) par un <strong>tableau</strong> de points espacés de $\\Delta x = (b-a)/N$. La quadrature <strong>trapézoïdale</strong> est le premier schéma complet :</p><p>$$T(f,h) = \\Delta x\\,\\Big(\\tfrac{f_0}{2} + f_1 + \\cdots + f_{N-1} + \\tfrac{f_N}{2}\\Big).$$</p><p>Pour $f$ assez lisse, son erreur s'écrit (Euler–Maclaurin) :</p><p>$$E = T - \\int_a^b f = \\frac{\\Delta x^2}{12}\\,\\big(f'(b)-f'(a)\\big) + O(\\Delta x^4).$$</p><p>Diviser $\\Delta x$ par 10 divise l'erreur par ~100 : <strong>ordre 2</strong>. Pour $f=x$ elle est <em>exactement nulle</em> — premier test anti-« rectangles ». Les rectangles (un seul poids) décalent l'erreur d'un terme en $\\Delta x$ : ordre 1. L'ordre observé est la <strong>signature</strong> du schéma, pas l'absolu de l'erreur.</p>",
+      "consigne": "Implémentez <code>integrale_trapezes(f, a, b, N)</code> — N tranches, N+1 points, poids ½ sur chaque bord. Vérifiez que f = x est intégré <strong>exactement</strong>, puis lisez l'ordre 2 dans les nombres (test 5).",
+      "depart": "../content/lecons/ch3_l1_depart.py",
+      "harness": "../content/lecons/ch3_l1_tests.py",
+      "sources": [
+        {"id": "r.fdmbook", "role": "Quadrature trapézoïdale et convergence (référence principale)"},
+        {"id": "r.numpy-basics", "role": "Grilles = np.linspace, tableaux pondérés"},
+        {"id": "r.scilectures", "role": "Numérique NumPy sur grilles en pratique"}
+      ],
+      "hints": [
+        "Indice 1 : px = np.linspace(a, b, N + 1) — N tranches donnent N+1 points ; puis pf = np.asarray(f(px), dtype=float) et T = Δx · (½·pf[0] + pf[1:-1] somme + ½·pf[-1]).",
+        "Indice 2 : le poids est ½ sur f(a) et f(b), 1 sur les points intérieurs — Δx = (b − a)/N, pas /(N − 1).",
+        "Indice 3 : return (b - a) / N * (0.5 * pf[0] + pf[1:-1].sum() + 0.5 * pf[-1])"
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "La dérivée sur une grille (et l'ordre qu'on observe)",
+      "theorie_html": "<p>Sur une grille uniforme (Δx fixe), la dérivée devient un <strong>opérateur sur tableau</strong> :</p><ul><li>au cœur : schéma <strong>centré</strong> $(f_{i+1} - f_{i-1})/(2\\Delta x)$ — la leçon 1 du Ch. 2, en vectoriel ;</li><li>aux bords il manque un voisin : schéma <strong>unilatéral</strong> $(f_1 - f_0)/\\Delta x$, et son miroir à droite.</li></ul><p>On mesure l'erreur <strong>max sur les points intérieurs</strong> — pour le centré, $|e| \\approx \\frac{\\Delta x^2}{6}\\max|f'''|$ — et en divisant la grille ($\\Delta x \\to \\Delta x/2$) l'erreur est divisée par ~4 :</p><p>$$e(\\Delta x)\\,\\big/\\,e(\\Delta x/2) \\approx 4.$$</p><p>Théorie → prédiction → confrontation : l'ordre <em>mesuré</em> est la première habitude du simulateur numéricien.</p>",
+      "consigne": "Implémentez <code>derivee_grille(f, xs)</code> : centré à l'intérieur (un seul slicing), unilatéral aux deux bords. Vérifiez sur une droite (exact partout), puis mesurez le ratio e(201 pts)/e(401 pts).",
+      "depart": "../content/lecons/ch3_l2_depart.py",
+      "harness": "../content/lecons/ch3_l2_tests.py",
+      "sources": [
+        {"id": "r.fdmbook", "role": "Différences finies sur grille (référence principale)"},
+        {"id": "r.scilectures", "role": "Vectorisation du calcul sur grilles"},
+        {"id": "r.numpy-basics", "role": "Slicing et opérations vectorisées de base"}
+      ],
+      "hints": [
+        "Indice 1 : commence par f = np.asarray(f(xs), dtype=float) et delta = xs[1] − xs[0].",
+        "Indice 2 : intérieur : d[1:-1] = (f[2:] − f[:-2]) / (2·delta) — deux points d'écart, divisé par deux pas.",
+        "Indice 3 : bords : d[0] = (f[1] − f[0]) / delta et d[-1] = (f[-1] − f[-2]) / delta."
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "Richardson : extrapoler l'erreur connue",
+      "theorie_html": "<p>Si le schéma a une erreur connue de structure $S(h) = S_{\\text{exact}} + C\\,h^p + O(h^{p+2})$, la combinaison</p><p>$$S^* = \\frac{2^p\\,S(h/2)\\; -\\; S(h)}{\\;2^p - 1\\;}$$</p><p>élimine le terme de tête : l'erreur restante est celle du terme suivant (en $h^{p+2}$) — l'essentiel du gain <strong>sans réexécuter le calcul</strong>. Exemple : si $S(h) = S_{\\text{exact}} - h^4$, alors $S^* = \\left(16\\,(S_{\\text{exact}} - h^4/16) - (S_{\\text{exact}} - h^4)\\right)/15 = S_{\\text{exact}}$ à l'annulation arithmétique près.</p><p>Une algèbre du <strong>signe</strong> de l'erreur, avant même d'exécuter la simulation suivante.</p>",
+      "consigne": "Implémentez <code>richardson(brut, fin, p)</code> où `brut` est la valeur au pas h, `fin` celle au pas h/2 (recopiez aussi votre `integrale_trapezes` de la leçon 1). Testez d'abord le cas artificiel d'ordre 4, puis sin avec p = 2.",
+      "depart": "../content/lecons/ch3_l3_depart.py",
+      "harness": "../content/lecons/ch3_l3_tests.py",
+      "sources": [
+        {"id": "r.fdmbook", "role": "Extrapolation de Richardson appliquée aux schémas"},
+        {"id": "r.numerical-tours", "role": "Convergence observée et extractions d'ordre (notebooks)"},
+        {"id": "r.mit-1801", "role": "Développements limités (fond mathématique)"}
+      ],
+      "hints": [
+        "Indice 1 : 2^p s'écrit 2.0 ** p en Python ; pour p = 2, ce facteur vaut 4.",
+        "Indice 2 : `brut` = valeur la MOINS précise (pas h), `fin` = valeur au pas h/2 — si tu perçois le signe du résultat bizarrement, permute-les.",
+        "Indice 3 : return (2.0 ** p * fin - brut) / (2.0 ** p - 1.0)"
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "Un pas de physique : la chaleur explicite",
+      "theorie_html": "<p>Premier modèle temps + espace : la diffusion 1D, $\\partial u/\\partial t = \\partial^2 u/\\partial x^2$ (température). Discrétisons le temps (indice $m$) et l'espace (indice $j$) :</p><p>$$u_j^{m+1} = u_j^m + r\\,\\big(u_{j+1}^m - 2u_j^m + u_{j-1}^m\\big), \\qquad r = \\frac{\\Delta t}{\\Delta x^2}.$$</p><p>Le « $-2u_j$ » au centre est le laplacien discret (dérivée seconde centrée ×Δx²). Deux règles de la physique dictent l'implémentation :</p><ol><li>les <strong>bords restent figés</strong> (conditions aux limites u = 0) : le schéma ne touche aucun point du bord ;</li><li>pour $0 \\le r \\le 1/2$, le nouveau $u_j$ est une <em>moyenne convexe</em> des anciens (poids $1-2r,\\, r,\\, r \\ge 0$) : le max ne peut pas augmenter — principe du maximum.</li></ol><p>Question du jour : pour quels $r$ ce schéma reste-t-il fidèle au continu ? Réponse au labo et au défi : <strong>r ≤ ½</strong> — la limite CFL.</p>",
+      "consigne": "Implémentez <code>pas_diffusion(u, r)</code> : UNE itération, bords figés, entièrement vectorisée (slicing u[1:-1], aucune boucle sur j). Testez les cas à la main, puis observez le max décroître avec la bosse sin².",
+      "depart": "../content/lecons/ch3_l4_depart.py",
+      "harness": "../content/lecons/ch3_l4_tests.py",
+      "sources": [
+        {"id": "r.fdmbook", "role": "Schéma explicite de la diffusion 1D (référence principale)"},
+        {"id": "r.mit-18336", "role": "Méthodes aux différences finies pour les EDP (notes)"},
+        {"id": "r.numpy-bcast", "role": "Broadcasting NumPy : opérations vectorisées sur slices"}
+      ],
+      "hints": [
+        "Indice 1 : ne modifie jamais le tableau reçu : u_new = np.array(u, dtype=float, copy=True).",
+        "Indice 2 : met à jour tout le cœur en un seul slicing : u_new[1:-1] = u[1:-1] + r·(u[2:] − 2·u[1:-1] + u[:-2]) — aucun point de bord n'est touché.",
+        "Indice 3 : return u_new — les bords sont déjà corrects puisqu'on a commencé par une copie."
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "La limite CFL, mesurée par le rayon spectral",
+      "theorie_html": "<p>Écrivons le pas de la leçon 4 comme un opérateur : $u^{m+1} = G\\,u^m$ avec $G = I + rA$, où $A = \\mathrm{tridiag}(1,-2,1)$ de taille $J \\times J$ — le laplacien discret intérieur (les bords figés n'ajoutent que deux modes figés de valeur propre nulle). $A$ est symétrique : ses valeurs propres se calculent à la main (Ch. 1) :</p><p>$$\\lambda_k(A) = -4\\,\\sin^2\\!\\Big(\\frac{k\\pi}{2(J+1)}\\Big), \\quad k = 1..J.$$</p><p>Le facteur d'amplification du mode $k$ vaut $g_k = 1 + r\\,\\lambda_k = 1 - 4r\\,\\sin^2(k\\pi/(2(J+1)))$ : après $m$ pas, chaque mode est multiplié par $g_k^m$. Le critère de stabilité est</p><p>$$\\max_k |g_k| \\le 1,$$</p><p>mais on ne le DIT PAS : le code le <strong>mesure</strong> via <code>np.linalg.eigvals</code>. Le mode le plus rapide ($k \\approx J$) a $\\sin^2(\\cdot) = \\cos^2(\\pi/(2(J+1))) \\approx 1$, donc $g \\approx 1 - 4r$ : c'est lui qui franchit $|g| = 1$ dès que $r$ dépasse $\\tfrac12$ (oscillations en damier). Au-delà, $\\|u\\|$ croît exponentiellement — l'explosion du labo (§5). À noter : sur maillage fini, la frontière mesurée est <em>presque</em> ½ (à $J = 41$, $r^* \\approx 0.5007$).</p>",
+      "consigne": "Implémentez <code>matrice_laplacien(J)</code>, <code>rayon_amplification(r, J=41)</code> et <code>est_stable(r, J=41, tol=1e-9)</code>. Le rayon spectral est le MAX EN VALEUR ABSOLUE des valeurs propres de G = I + r·A — vérifiez le seuil net au voisinage de ½, puis les fontes empiriques (r = 0.6 explose, r = 0.45 reste borné).",
+      "depart": "../content/lecons/ch3_l5_depart.py",
+      "harness": "../content/lecons/ch3_l5_tests.py",
+      "sources": [
+        {"id": "r.mit-18336", "role": "Stabilité des schémas explicites, analyse spectrale (référence principale)"},
+        {"id": "r.numpy-linalg", "role": "np.linalg.eigvals / eigvalsh (Ch. 1 réemployé)"},
+        {"id": "r.fdmbook", "role": "Critère CFL pour la diffusion explicite"}
+      ],
+      "hints": [
+        "Indice 1 : idx = np.arange(J - 1) ; A = np.eye(J) * (-2.0) ; puis A[idx, idx + 1] += 1 et A[idx + 1, idx] += 1 — des COUPLES d'indices (i, i±1), pas des plaques A[:-1, 1:] qui comptent tout le bloc.",
+        "Indice 2 : G = np.eye(J) + r * matrice_laplacien(J) ; rayon = float(np.abs(np.linalg.eigvals(G)).max()).",
+        "Indice 3 : est_stable peut s'écrire en UNE ligne : return bool(rayon_amplification(r, J) <= 1.0 + tol)."
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Mini-défi : La frontière CFL",
+    "theorie_html": "<p>Tu connais maintenant le critère par le code : le pas de diffusion n'accumule pas les erreurs tant que le <strong>rayon spectral</strong> de $G = I + rA$ reste ≤ 1 (leçon 5). Ta mission : <strong>mettre un nombre dessus</strong> — la frontière $r^*$ exacte où tout bascule.</p><p>Méthode imposée : <strong>bisection</strong> entre $lo = 0.2$ (stable) et $hi = 0.9$ (instable), à tolérance $10^{-4}$, en appelant TON <code>est_stable</code>. Le milieu $mid = (lo+hi)/2$ : stable → $lo = mid$, instable → $hi = mid$. Ensuite $r_{\\text{crit}} = (lo+hi)/2$ et $\\rho_{\\text{crit}} = \\mathrm{rayon}(r_{\\text{crit}}) \\approx 1$ (signature d'un vrai croisement).</p><p>Objectif continu : la limite analytique du milieu continu est $r^* = 1/2$ — sur la grille $J = 41$, tu vas mesurer $r^* \\approx 0.5007$ : le décalage du maillage fini, qui disparaît quand $J \\to \\infty$.</p>",
+    "consigne": "Recopie tes fonctions des leçons 4-5 dans l'éditeur (le fichier de départ indique la liste exacte), code la bisection, exécute, puis « Vérifier ». Ce défi débloque le chapitre 4.",
+    "depart": "../content/lecons/ch3_defi_depart.py",
+    "harness": "../content/lecons/ch3_defi_tests.py",
+    "sources": [
+      {"id": "r.mit-18336", "role": "Théorie de la stabilité (limite CFL)"},
+      {"id": "r.fdmbook", "role": "Type de tâche : frontière de stabilité par un code (énoncé original)"},
+      {"id": "r.numpy-linalg", "role": "Outils spectraux NumPy dans les leçons"}
+    ],
+    "hints": [
+      "Indice 1 : la boucle s'arrête dès que hi − lo ≤ 1e-4 ; r_crit = (lo + hi)/2 — vérifie que est_stable(0.2) répond True et est_stable(0.9) False avant de lancer.",
+      "Indice 2 : si r_crit sort des clous : le rayon spectral est le MAX EN VALEUR ABSOLUE des valeurs propres — max(np.abs(np.linalg.eigvals(G))).",
+      "Indice 3 : rayon_a_crit se calcule une fois la bisection finie : rayon_amplification(r_crit) doit valoir ≈ 1 (au croisement d'une frontière, le facteur vaut 1)."
+    ]
+  },
+  "suivant": {
+    "chapitre": 4,
+    "titre": "Calcul numérique vectorisé",
+    "banniere": "Chapitre 3 validé 🎉 — r_crit ≈ 0.5007 : la frontière du schéma discret coïncide avec la limite CFL r* = ½ du continu. Tu sais discrétiser, mesurer et stabiliser un solveur. Le Chapitre 4 « Calcul numérique vectorisé » arrive avec la prochaine itération du prototype."
+  }
+}

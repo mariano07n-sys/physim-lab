@@ -1,0 +1,124 @@
+{
+  "chapitre": 8,
+  "titre": "Bases de la mécanique quantique",
+  "objectif": "À la fin du chapitre : parler LE LANGAGE quantique et le MESURER — les kets |0⟩/|1⟩ et les superpositions |±⟩, |y+⟩ (amplitudes complexes, normalisation |a|²+|b|² = 1), le produit scalaire hermitien ⟨a|b⟩ = Σ conj(aᵢ)·bᵢ (NumPy : np.vdot conjugue le PREMIER argument — le np.dot brut fait disparaître la norme : ⟨y+|y+⟩ = 0.9999999999999998 via vdot contre 0 via dot, mesuré), le trio de Pauli (X|0⟩ = |1⟩, Z|1⟩ = −|1⟩, Y|0⟩ = i|1⟩, carrés = I au bit près, {X, Z} = 0 exactement), le postulat de la mesure rendu par le CALCUL des probabilités de Born (état 3/5·|0⟩ + 4/5·|1⟩ → P₀ = 0.36, P₁ = 0.6400000000000001, Σ = 1.0 pile ; l'effondrement construit |k⟩, k FOURNI — aucun tirage) ; Hadamard (H|0⟩ = |+⟩, H@H = I à 2.2e-16, HZH = X) ; puis la sphère de Bloch : |ψ(θ, φ)⟩ = cos(θ/2)|0⟩ + e^(iφ)·sin(θ/2)|1⟩, ⟨σ⟩ = (sin θ cos φ, sin θ sin φ, cos θ), |⟨σ⟩| = 1, P₀ = (1+z)/2 = cos²(θ/2) — à θ = π/3, φ = π/4 : (x, y, z) = (0.6123724356957945, 0.6123724356957945, 0.5000000000000002), P₀ = 0.7500000000000001, norme = 1.0 pile, P₀ − (1+z)/2 = 0.0 exactement ; le défi chiffre les NEUF grandeurs du qubit observé et le labo 3D les rend vivantes.",
+  "duree_estimee": "≈ 2 h 30",
+  "progression_total": 6,
+  "temps_execution_max_s": 2,
+  "labo_type": "bloch",
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "La notation de Dirac : conjuguer avant de mesurer",
+      "theorie_html": "<p>Un qubit vit dans ℂ² : deux amplitudes complexes, un vecteur |ψ⟩ = α|0⟩ + β|1⟩ avec la normalisation |α|² + |β|² = 1. Les bases : |0⟩ = [1, 0]ᵀ, |1⟩ = [0, 1]ᵀ, et les superpositions |+⟩ = (|0⟩+|1⟩)/√2 = [0.7071067811865475, 0.7071067811865475]ᵀ, |−⟩ = (|0⟩−|1⟩)/√2, |y+⟩ = (|0⟩ + i|1⟩)/√2 = [0.7071067811865475, 0.7071067811865475i]ᵀ.</p><p>Le produit scalaire se CONJUGUE : ⟨a|b⟩ = Σ<sub>i</sub> conj(aᵢ)·bᵢ — NumPy le sait : <code>np.vdot(a, b)</code> conjugue le PREMIER argument. Le piège est immense : <code>np.dot</code> va tout sans conjuguer, et sur l'état |y+⟩ il casse TOUT : np.dot(|y+⟩, |y+⟩) = 0 (la norme disparaît !) là où np.vdot donne 0.9999999999999998 ≈ 1 — parce que i·conj(i) = |i|² = 1 mais i·i = −1. Comparez : ⟨y+|+⟩ = 0.4999999999999999 − 0.4999999999999999i via vdot, contre 0.4999999999999999 + 0.4999999999999999i sans conjugué — le signe de la partie imaginaire s'inverse. Et une propriété rassurante : ⟨a|b⟩ = conj(⟨b|a⟩) (mesurée 0.0 d'écart), et l'orthonormalité ⟨0|1⟩ = 0, ⟨0|0⟩ = 1 — les ancres de toute la suite.</p>",
+      "consigne": "Implémentez <code>ket(nom)</code> — les cinq kets \"0\", \"1\", \"+\", \"-\", \"y+\" en complexes normés — et <code>braket(a, b)</code> — ⟨a|b⟩ via np.vdot (CONJUGUÉ côté a). La suite colle des ancres au bit, pas des impressions.",
+      "depart": "../content/lecons/ch8_l1_depart.py",
+      "harness": "../content/lecons/ch8_l1_tests.py",
+      "sources": [
+        {"id": "r.wiki-braket", "role": "La définition du produit hermitien ⟨a|b⟩ et ses propriétés — conjugaison du premier argument, symétrie, orthonormalité (référence principale, FR)"},
+        {"id": "r.wiki-qubit", "role": "Le qubit comme vecteur à deux amplitudes complexes normées, les états de base (FR)"},
+        {"id": "r.aaronson", "role": "L'intuition des amplitudes complexes comme ondes de probabilité (lecture « pour aller plus loin », EN)"}
+      ],
+      "hints": [
+        "Indice 1 : ket(nom) : un dictionnaire interne suffit — {\"0\": np.array([1+0j, 0j]), \"1\": np.array([0j, 1+0j]), ...} — \"+\" et \"-\" divisent la somme (ou la différence) par np.sqrt(2), et \"y+\" porte le i sur la SECONDE amplitude.",
+        "Indice 2 : braket(a, b) = np.vdot(a, b) — vdot CONJUGUE le premier argument, c'est exactement ⟨a|b⟩ ; np.dot n'est PAS le produit scalaire des vecteurs complexes : sur |y+⟩ il rend 0, la norme disparaît.",
+        "Indice 3 : si ton ⟨y+|+⟩ vaut 0.5 + 0.5i au lieu de 0.5 − 0.5i, tu as fait aᵀ·b sans le conjugué — une transposition n'est pas une transposition conjuguée."
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "Les matrices de Pauli : les flips du qubit",
+      "theorie_html": "<p>Les opérateurs d'un qubit sont des matrices 2×2 complexes, et le trio de Pauli en est la colonne vertébrale : X = [[0, 1], [1, 0]] échange les kets (X|0⟩ = |1⟩), Z = [[1, 0], [0, −1]] renverse le signe (Z|1⟩ = −|1⟩, Z|0⟩ = |0⟩ — il sépare + et −), et Y = [[0, −i], [i, 0]] mélange flip et signe IMAGINAIRE : Y|0⟩ = i|1⟩ est exactement [0, i]ᵀ — le i n'est pas une décoration, sans lui Y ne serait plus hermitienne.</p><p>Trois identités purement calculables (mesurées au bit ici) : chaque Pauli carrée vaut I (XX = YY = ZZ = I, écart 0.0 exigé à 1e-15 près), chaque Pauli est hermitienne (P† = P, écart 0.0) et de trace nulle (tr = 0.0 exactement), et les matrices ANTICOMMUTENT deux à deux : {X, Z} = XZ + ZX = 0 EXACTEMENT (matrice nulle au bit), et idem {X, Y} = {Y, Z} — la relation {σi, σj} = 2δij·I. Ces propriétés ne sont pas une coïncidence de matrices : elles font des Pauli des GÉNÉRATRICES de rotations de la sphère de Bloch — la leçon 5 s'en servira pour les valeurs moyennes.</p>",
+      "consigne": "Implémentez <code>pauli_x()</code>, <code>pauli_y()</code>, <code>pauli_z()</code> — les matrices NumPy 2×2 complexes exactes — et <code>anticommute(A, B)</code> — AB + BA. Les tests exigent des égalités AU BIT : coquilles visibles.",
+      "depart": "../content/lecons/ch8_l2_depart.py",
+      "harness": "../content/lecons/ch8_l2_tests.py",
+      "sources": [
+        {"id": "r.wiki-pauli", "role": "Le trio X/Y/Z, les carrés = I, l'hermiticité et l'anticommutateur {σi, σj} = 2δij·I (référence principale, FR)"},
+        {"id": "r.wiki-bloch", "role": "Les flips comme demi-tours d'axe de la sphère de Bloch (FR)"},
+        {"id": "r.mit-804", "role": "Opérateurs et états propres, vus par un cours complet (EN)"}
+      ],
+      "hints": [
+        "Indice 1 : Y : np.array([[0, -1j], [1j, 0]]) — le −i en (0, 1) et le +i en (1, 0) ; l'hermiticité Y† == Y exactement exigée teste ces SEULS deux signes.",
+        "Indice 2 : anticommute(A, B) = A @ B + B @ A — une seule ligne, mais sur les Pauli le résultat est la matrice NULLE : la relation {σi, σj} = 2δij·I vaut zéro dès que i ≠ j.",
+        "Indice 3 : le carré P @ P doit valoir np.eye(2) à 1e-15 — si ton produit ne vaut pas I, ta matrice contient une coquille de signe ; compare-la aux matrices exactes du test."
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "Le postulat de la mesure : les probabilités de Born",
+      "theorie_html": "<p>Mesurer un qubit, c'est LIRE UNE des bases : le postulat de la mesure fixe l'amplitude de chaque résultat par la règle de Born P(k) = |⟨k|ψ⟩|² — le module de l'amplitude au carré. Tout est CALCULÉ : pour la superposition ψ = 3/5·|0⟩ + 4/5·|1⟩ (notre ancre imposée 3-4-5), P₀ = |0.6|² = 0.36 exactement et P₁ = |0.8|² = 0.6400000000000001, la somme vaut 1.0 PILE — la mesure CONSULTE ces nombres, elle ne les tire pas (aucun dé dans ce prototype : la « mesure » est une consultation honnête des probabilités, k étant donné). Et l'effondrement : après un résultat k, l'état EST |k⟩ — <code>apres_mesure(psi, k)</code> renvoie le vecteur de base [1, 0] ou [0, 1] au bit près.</p><p>Deux subtilités numériques : la phase GLOBALE (multiplier TOUT l'état par e^(iπ/3)) laisse Born immuable (écart mesuré 1.1e-16), mais la phase RELATIVE (tourner SEULEMENT l'amplitude de |1⟩) déplace le ket (écart mesuré 0.8) SANS toucher Born — elle changera la longitude sur l'équateur de Bloch à la leçon 5. Dernier mot : Σ P(k) = ⟨ψ|ψ⟩ = 1 (testé sur cinq états, ≤ 2.9e-16).</p>",
+      "consigne": "Implémentez <code>probabilites(psi)</code> — np.array([P₀, P₁]) via la règle de Born (np.vdot avec les kets de base KET0/KET1 fournis) — et <code>apres_mesure(psi, k)</code> — l'état d'effondrement, une CONSTRUCTION jamais un tirage. L'état 3-4-5 (PSI_34) est imposé au départ.",
+      "depart": "../content/lecons/ch8_l3_depart.py",
+      "harness": "../content/lecons/ch8_l3_tests.py",
+      "sources": [
+        {"id": "r.wiki-postulats", "role": "Le postulat de la mesure : la règle de Born P(k) = |⟨k|ψ⟩|² et l'effondrement sur |k⟩ (référence principale, FR — reformulés : les probabilités sont CALCULÉES, jamais tirées)"},
+        {"id": "r.wiki-qubit", "role": "La lecture d'un qubit superposé en probabilités (FR)"},
+        {"id": "r.mit-804", "role": "Les postulats vus par un cours complet (EN)"}
+      ],
+      "hints": [
+        "Indice 1 : probabilites(psi) : p_k = abs(np.vdot(basis[k], psi))**2 — vdot conjugue le ket de base (réel ici, sans dommage), l'abs au carré fait le reste ; renvoie np.array([p0, p1]), pas un tuple.",
+        "Indice 2 : apres_mesure(psi, k) est une CONSTRUCTION : k = 0 → KET0 (copie), k = 1 → KET1 — la mesure ne se tire PAS au sort, le résultat k est un argument de la fonction.",
+        "Indice 3 : si ta somme ne fait pas 1, l'état n'est pas normalisé OU ta Born oublie le conjugué — le np.dot brut sur un état complexe casse la norme (la leçon 1 en a fait la démonstration)."
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "Hadamard : la porte qui mélange",
+      "theorie_html": "<p>La porte de Hadamard est la forgeronne des superpositions : H = (1/√2)·[[1, 1], [1, −1]] = [[0.7071067811865475, 0.7071067811865475], [0.7071067811865475, −0.7071067811865475]] (le facteur 1/√2 est OBLIGATOIRE : sans lui H@H vaut 2·I et la « porte » n'est plus unitaire). Première action : H|0⟩ = |+⟩ EXACTEMENT — deux composantes mesurées 0.7071067811865475 au bit près (c'est la définition de |+⟩) — et H|1⟩ = |−⟩ ; appliquée à l'état 3-4-5 elle redistribue (0.6+0.8)/√2 et (0.6−0.8)/√2 : le qubit passe de la base de calcul à la base diagonale.</p><p>Deuxième série d'identités (mesurées ici) : H@H = I à 2.220446049250313e-16 près (l'aller-retour est l'identité), HZH = X à 2.22e-16 (l'identité de l'interféromètre : Hadamard transforme l'axe Z en l'axe X — toute la mécanique du Mach-Zehnder résumée en trois produits matriciels), les colonnes orthonormales via np.vdot (vdot(c₀, c₀) = 0.9999999999999998, vdot(c₀, c₁) = 0 exactement), et |det(H)| = 1 à 1.1e-16 près. Et le chiffre de la leçon : <code>double_h(psi)</code> renvoie l'état inchangé à 2.2e-16 près.</p>",
+      "consigne": "Implémentez <code>hadamard()</code> — la matrice 2×2 divisée par np.sqrt(2) — et <code>double_h(psi)</code> — H@(H@psi), l'aller-retour. La suite exige I à 1e-12 : le facteur 1/√2 n'est pas négociable.",
+      "depart": "../content/lecons/ch8_l4_depart.py",
+      "harness": "../content/lecons/ch8_l4_tests.py",
+      "sources": [
+        {"id": "r.ibm-bqi", "role": "Le qubit et la porte de Hadamard vus comme circuit, l'aller-retour H puis mesure (référence principale, EN)"},
+        {"id": "r.mit-804", "role": "Les superpositions équilibrées par un cours complet (EN)"},
+        {"id": "r.wiki-pauli", "role": "La rotation de repère HZH = X entre les axes de Pauli (FR)"}
+      ],
+      "hints": [
+        "Indice 1 : facteur OBLIGATOIRE : hadamard() = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2) — sans lui H@H vaut 2·I (le contrôle montre diagonale == 2.0) et la porte n'est plus unitaire.",
+        "Indice 2 : double_h(psi) = hadamard() @ (hadamard() @ np.asarray(psi, dtype=complex)) — l'ordre des @ compte : la matrice de gauche s'applique en dernier.",
+        "Indice 3 : l'unitarité se vérifie sur les COLONNES comme vecteurs : np.vdot(H[:, 0], H[:, 1]) doit valoir 0 exactement et np.vdot(H[:, 0], H[:, 0]) ≈ 1 — le produit conjugué de la leçon 1 à l'œuvre, encore."
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "La sphère de Bloch : un qubit en deux angles",
+      "theorie_html": "<p>Tout état PUR d'un qubit se rédige en deux angles : |ψ(θ, φ)⟩ = cos(θ/2)·|0⟩ + e^(iφ)·sin(θ/2)·|1⟩ — θ ∈ [0, π] la latitude polaire (θ = 0 : pôle nord |0⟩), φ ∈ [−π, π] la longitude. La correspondance géométrique calculable est le trio des VALEURS MOYENNES : x = Re⟨ψ|X|ψ⟩, y = Re⟨ψ|Y|ψ⟩, z = Re⟨ψ|Z|ψ⟩ ( résultats mesurés : X = 2·Re(conj(α)·β) ≈ e^(iφ)·sin θ·cos φ etc., écart 2.22e-16), et le théorème : ⟨σ⟩ = (sin θ cos φ, sin θ sin φ, cos θ) — l'état EST un point de la sphère, norme 1.0 exactement mesurée.</p><p>Vérification des axes : θ = π/2, φ = 0 → |+⟩ avec σ = (1.0, 0.0, 2.22e-16) ; θ = π/2, φ = π/2 → |y+⟩ avec σ = (6.1e-17, 1.0, 2.22e-16) : la phase RELATIVE commande la longitude. Et la mesure s'y lit en ligne droite : P₀ = cos²(θ/2) = (1 + z)/2 — à θ = π/3 : P₀ = 0.7500000000000001 et l'écart P₀ − (1+z)/2 vaut 0.0 EXACTEMENT. Sur l'équateur (θ = π/2), (x, y) = (cos φ, sin φ) (π/6 mesuré (0.8660254037844386, 0.4999999999999999), z ≈ 2.2e-16) : la phase relative déplace le point SUR l'équateur sans toucher à Born — la géométrie du test de la leçon 3.</p>",
+      "consigne": "Recopiez <code>pauli_x</code>, <code>pauli_y</code>, <code>pauli_z</code> (leçon 2) ; implémentez <code>etat_bloch(theta, phi)</code> — [cos(θ/2), e^(iφ)·sin(θ/2)] — et <code>sigma_bloch(ket)</code> — (Re⟨ψ|X|ψ⟩, Re⟨ψ|Y|ψ⟩, Re⟨ψ|Z|ψ⟩) via np.vdot.",
+      "depart": "../content/lecons/ch8_l5_depart.py",
+      "harness": "../content/lecons/ch8_l5_tests.py",
+      "sources": [
+        {"id": "r.wiki-bloch", "role": "La paramétrisation cos(θ/2)|0⟩ + e^(iφ)·sin(θ/2)|1⟩ et le trio (x, y, z) = (sin θ cos φ, sin θ sin φ, cos θ) (référence principale, FR)"},
+        {"id": "r.wiki-pauli", "role": "Les valeurs moyennes ⟨ψ|σ|ψ⟩ comme coordonnées de Bloch (FR)"},
+        {"id": "r.preskill", "role": "La géométrie du qubit, version recherche (complément, EN)"}
+      ],
+      "hints": [
+        "Indice 1 : etat_bloch(theta, phi) : np.array([np.cos(theta/2) + 0j, np.exp(1j*phi) * np.sin(theta/2)]) — la phase e^(iφ) est sur l'AMPLITUDE DE |1⟩, pas ailleurs.",
+        "Indice 2 : sigma_bloch(ket) : m = P @ ket puis s = np.vdot(ket, m).real — la partie réelle du produit conjugué ; x/y/z respectivement pour X/Y/Z (tes Pauli recopiées).",
+        "Indice 3 : si (x, y) ne suit pas (cos φ, sin φ) à θ = π/2, ta phase e^(iφ) est peut-être sur la mauvaise amplitude (ou conjuguée) — le pôle nord (θ = 0) ne voit RIEN de la longitude, l'équateur la voit TOUTE."
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Mini-défi : Le qubit observé de bout en bout",
+    "theorie_html": "<p>Tu as le langage (L1), les opérateurs (L2), la mesure (L3), la porte (L4), la géométrie (L5) : il reste à assembler le TABLEAU DE BORD complet — le qubit θ = π/3, φ = π/4 observé de bout en bout. Le ket : α = cos(π/6) = 0.8660254037844387, β = e^(iπ/4)·sin(π/6) = 0.35355339059327373 + 0.3535533905932737i. Les probabilités de Born : P₀ = 0.7500000000000001, P₁ = 0.24999999999999994, Σ = 1.0 PILE. Les coordonnées de Bloch : x = sin(π/3)·cos(π/4) = √6/4 = 0.6123724356957945, y = sin(π/3)·sin(π/4) = √6/4 (x == y : la longitude π/4 est la diagonale du secteur), z = cos(π/3) = 0.5000000000000002 — norme = 1.0 PILE, et la SUTURE probabiliste-géométrie : P₀ − (1+z)/2 = 0.0 EXACTEMENT.</p><p>Les états d'effondrement : mesure0 = [1, 0] et mesure1 = [0, 1] au bit près — la mesure CONSTRUIT, elle ne tire pas. Le miroir de cohérence : à φ + π, x/y se RENVERSENT (écart au miroir 1.1e-16) contre z IMMUABLE et P₀ IMMUABLE : la phase relative déplace le point sur l'équateur SANS toucher aux probabilités de Born — dix mots qui résument tout le chapitre.</p>",
+    "consigne": "Recopiez <code>pauli_x/pauli_y/pauli_z</code> (leçon 2) et <code>etat_bloch</code> (leçon 5) ; implémentez <code>qubit_observe(theta=THETA_DEFI, phi=PHI_DEFI)</code> (constantes IMPOSÉES : THETA_DEFI = math.pi/3, PHI_DEFI = math.pi/4) qui renvoie le dictionnaire de NEUF clés : <code>{\"ket\", \"p0\", \"p1\", \"x\", \"y\", \"z\", \"norme\", \"mesure0\", \"mesure1\"}</code> — ket = etat_bloch(θ, φ), p0/p1 par la règle de Born, x/y/z via ⟨ψ|σ|ψ⟩ avec tes Pauli, norme = ‖(x, y, z)‖, mesure0/1 les vecteurs de base (construits, jamais tirés). Ce défi débloque le chapitre 9.",
+    "depart": "../content/lecons/ch8_defi_depart.py",
+    "harness": "../content/lecons/ch8_defi_tests.py",
+    "sources": [
+      {"id": "r.wiki-bloch", "role": "Le banc géométrique du défi : les coordonnées de Bloch à θ = π/3, φ = π/4 (référence principale, FR)"},
+      {"id": "r.wiki-postulats", "role": "La règle de Born appliquée de bout en bout (probabilités CALCULÉES, FR)"},
+      {"id": "r.ibm-bqi", "role": "Le qubit vu de bout en bout, ket → porte → mesure (EN)"}
+    ],
+    "hints": [
+      "Indice 1 : recopie tes OUTILS : etat_bloch (leçon 5) et pauli_x/pauli_y/pauli_z (leçon 2) — qubit_observe ne réinvente RIEN : ket = etat_bloch(theta, phi), les autres valeurs découlent.",
+      "Indice 2 : norme = np.sqrt(x**2 + y**2 + z**2) — elle vaut 1.0 pour un état pur ; si elle s'écarte, ton z n'est pas cos θ (dans etat_bloch c'est theta/2, pas theta).",
+      "Indice 3 : mesure0/mesure1 sont les VECTEURS DE BASE au bit : np.array([1+0j, 0j]) et np.array([0j, 1+0j]) — construits, pas tirés : la mesure CONSULTE les probabilités, elle ne lance jamais de dé."
+    ]
+  },
+  "suivant": {
+    "chapitre": 9,
+    "titre": "Équations aux dérivées partielles",
+    "banniere": "Chapitre 8 validé 🎉 — le langage quantique est en place : des kets au bit près (|0⟩, |1⟩, |±⟩, |y+⟩), le produit scalaire hermitien np.vdot (la norme de |y+⟩ vaut 0.9999999999999998 — le np.dot brut la faisait DISPARAÎTRE à 0), le trio de Pauli au bit exact (X|0⟩ = |1⟩, Y|0⟩ = i|1⟩, carrés = I, {X, Z} = 0), et la mesure rendue par le CALCUL : l'état 3-4-5 donne P₀ = 0.36, P₁ = 0.6400000000000001, Σ = 1.0 pile — l'effondrement construit |k⟩, aucune graine. Hadamard tient ses identités (H@H = 2.2e-16 de I, HZH = X) et la sphère de Bloch est cousue au postulat : à θ = π/3, φ = π/4, (x, y, z) = (√6/4, √6/4, 0.5000000000000002), norme 1.000000, P₀ − (1+z)/2 = 0.0 exactement, le miroir φ+π déplace (x, y) sans toucher à Born. Le Chapitre 9 « Équations aux dérivées partielles » — équation de la chaleur, équation d'onde, différences finies, condition CFL — arrive avec son labo : une diffusion thermique 2D interactive sur grille."
+  }
+}

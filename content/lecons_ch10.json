@@ -1,0 +1,178 @@
+{
+  "chapitre": 10,
+  "titre": "Équation de Schrödinger dépendante du temps (1D)",
+  "objectif": "À la fin du chapitre : simuler l'équation de Schrödinger DÉPENDANTE du temps en 1D — i·∂ψ/∂t = Ĥψ en unités naturelles ħ = m = 1 — et VIVRE l'effet tunnel : l'équation quantique ne se simule PAS comme la chaleur du Ch. 9, le pas explicite EXPLOSE et l'implicite marche exactement. Côté fonction d'onde : le paquet gaussien ψ(x) ∝ exp(−(x−x₀)²/2σ₀²)·exp(i·p₀·x) échantillonné sur une grille (bords NULS par clipping, puis NORMALISATION Σ|ψ|²·dx = 1 : 0.9999999999999999 à N = 100, 1.0 à N = 300 ; masse clipée 2.7775559630072166e-12 / 9.257039579324555e-13 — rien de physique n'est perdu), phase p₀·x visible au pic (arg = −2.2831853071795867 = 4.0 rad mod 2π), forme intacte (|ψ(x₀±1)|/|ψ(x₀)| = exp(−1/(2σ₀²)) = 0.4578333617716143 des deux côtés). Côté Hamiltonien : Ĥ = le d² discret (Ch. 9) au signe et facteur près — tridiagonale diag(2a + V) ± a, a = 1/(2·dx²), RÉELLE symétrique quel que soit V ; ses valeurs propres approchent la boîte n²π²/2L² (E₁ = 0.012092942700308043 contre 0.012337005501361697, erreur relative max 0.02758225117971894 sur n = 1..10) et l'énergie du paquet ⟨ψ₀|Ĥ|ψ₀⟩·dx = 0.8781986523059131 est le GARDE-FOU du chapitre. Côté évolution : la décomposition spectrale ψ(t) = vecs @ (e^(−iE·t)·(vecs†·ψ₀)) — UN SEUL np.linalg.eigh, zéro pas de temps — conserve norme ET énergie à ~1e-15 près (dérive ≤ 7.216449660063518e-15 à t = 10 ; mode propre : rotation EXACTE à 3.7238012298709097e-16) ; le paquet avance à la vitesse de groupe DISCRÈTE v_g = sin(p₀·dx)/dx (⟨x⟩(2) = 5.995753106044295 contre x₀ + p₀·t = 6.0 : sur un réseau, la relation de dispersion décide). Côté pas de temps : Euler explicite ψ ← ψ − iΔtHψ amplifie CHAQUE mode par √(1 + E²Δt²) — fermée (1 + E²Δt²)^(n/2) vérifiée au bit (écart 1.7763568394002505e-15 sur le mode 2, E = 0.11990591255519943) et l'explosion est RÉELLE (λ_max(H) = 4a = 50, contamination d'arrondi : norme 2.077828032024744e+121 à 300 pas) ; Crank-Nicolson (I + iΔtH/2)ψ⁺ = (I − iΔtH/2)ψ est UNITAIRE PAR CONSTRUCTION (A† = B car off_c est imaginaire pur), résolu par l'algorithme de Thomas en O(N) (un pas == np.linalg.solve à 1e-12, écart 9.034002840565942e-15 après 200 pas, norme 0.9999999999999645 ; à Δt = 0.05, 400 pas : norme 0.9999999999999971, |norme−1| ≤ 3.1086244689504383e-15, |E − E₀| ≤ 2.6645352591003757e-15). Côté barrière : la transmission analytique a DEUX branches — E < V₀ tunnel (sinh, T(0.5, 2.5, 1.2) = 0.020970088195902833), E > V₀ réflexion partielle (sin, T(2.0, 2.5, 1.2) = 0.2192927164467453), E ≤ 0 → 0 ; mélanger les branches donne T(2.0, 1.0, 1.0) = 0.681170860140864 au lieu de 0.8912972171417729. La MESURE : masse à droite du seuil après propagation (T mesuré = 0.2864232581200776 sur le scénario N = 400, barrière [194, 206), t = 10), à comparer au T̄ moyenné sur le SPECTRE (0.2920297324995983, écart 0.0056) et NON au T(E_c) seul (0.2193, écart 0.067 — le piège classique) ; et le PUITS −V₀ AUSSI réfléchit (R = 0.08392081507379756 ≥ 0.05).",
+  "duree_estimee": "≈ 3 h",
+  "progression_total": 6,
+  "temps_execution_max_s": 2,
+  "labo_type": "paquet",
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "La fonction d'onde sur une grille",
+      "theorie_html": "<p>En mécanique quantique 1D, l'état d'UNE particule est une fonction complexe ψ(x) dont |ψ(x)|²·dx est la probabilité de la trouver entre x et x+dx — d'où la norme PHYSIQUE <strong>Σ|ψ|²·dx = 1</strong> (pas la norme euclidienne de NumPy, qui vaudrait 1/√dx). Le paquet d'onde gaussien est LE projectile du chapitre : une bosse exp(−(x−x₀)²/2σ₀²) MODULÉE par la phase exp(i·p₀·x) — le paquet porte l'impulsion moyenne p₀, visible dans arg(ψ) = p₀·x mod 2π (au pic : −2.2831853071795867 pour p₀·x = 4.0 ramené dans (−π, π]).</p><p>Sur la grille x = i·dx (i = 0..N−1), la queue gaussienne qui dépasse vaut ~1e-12 de masse (mesuré 2.7775559630072166e-12 à N = 100) : on CLIPPE les deux bords à 0.0 exactement (la particule ne peut pas être au mur), puis on NORMALISE — la normalisation est une constante globale, elle ne déforme RIEN : |ψ(x₀±1)|/|ψ(x₀)| = exp(−1/(2σ₀²)) = 0.4578333617716143 des DEUX côtés, et le pic max|ψ| = 0.8397838885309666 reste planté à x = x₀ quel que soit N (0.8397838885305549 à N = 300 : 3e-13 d'écart, la troncature du clipping).</p>",
+      "consigne": "Implémentez <code>paquet_gaussien(x0, sigma0, p0, dx, N)</code> — grille x = i·dx, gaussienne modulée exp(i·p₀·x), bords ψ[0] = ψ[−1] = 0.0 par clipping, puis normalisation sqrt(Σ|ψ|²·dx) — et <code>norme(psi, dx)</code>, la norme physique. Le paquet N = 100 (x₀ = 4, σ₀ = 0.8, p₀ = 1, dx = 0.2) doit rendre max|ψ| = 0.8397838885309666 à l'index 20, arg = −2.2831853071795867 et norme 1 à 1e-12 près.",
+      "depart": "../content/lecons/ch10_l1_depart.py",
+      "harness": "../content/lecons/ch10_l1_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-paquet",
+          "role": "Le paquet d'onde gaussien : enveloppe, modulation exp(i·p₀x), dispersion — référence principale (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-schrodinger",
+          "role": "ψ comme amplitude de probabilité, |ψ|² = densité, la norme Σ|ψ|² = 1 (FR, reformulé)"
+        },
+        {
+          "id": "r.scilectures",
+          "role": "Les conventions NumPy : grilles np.arange, complexes natifs, np.sum — pratique (EN, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : i = np.arange(N) ; x = i*dx ; g = np.exp(-((x - x0)**2)/(2.0*sigma0**2)) * np.exp(1j*p0*x) — la modulation exp(i·p₀·x) est CE QUI porte l'impulsion, ne l'oublie pas.",
+        "Indice 2 : psi = g.copy() ; psi[0] = 0.0 ; psi[-1] = 0.0 — CLIPPE les bords APRÈS la gaussienne (la queue y vaut ~1e-12 de masse : rien de physique n'est perdu).",
+        "Indice 3 : psi = psi/np.sqrt(np.sum(np.abs(psi)**2)*dx) — la norme PHYSIQUE Σ|ψ|²·dx, pas np.linalg.norm (qui donnerait 1/sqrt(dx)) ; vérifie norme(np.ones(100), 0.2) = sqrt(20) = 4.47213595499958."
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "L'Hamiltonien en matrice tridiagonale",
+      "theorie_html": "<p>L'équation de Schrödinger s'écrit i·∂ψ/∂t = Ĥψ avec Ĥ = −(1/2)·∂²/∂x² + V(x) (unités ħ = m = 1). Sur la grille, le d² discret du Ch. 9 reparaît au signe et facteur près : −(1/2)·(ψ[j−1] − 2ψ[j] + ψ[j+1])/dx² donne <strong>a·ψ[j−1] − 2a·ψ[j] + a·ψ[j+1]</strong> avec a = 1/(2·dx²) — d'où une matrice TRIDIAGONALE : diag(2a + V), −a sur les deux hors-diagonales. À dx = 0.2 : a = 12.499999999999998, diag[0] = 24.999999999999996 + V, hors-diagonales = −12.499999999999998 DES DEUX côtés (H est réelle symétrique : array_equal(H, H.T) au bit, avec ou sans barrière).</p><p>Ses valeurs propres approchent la boîte infinie E_n = n²π²/2L² : E₁ = 0.012092942700308043 contre 0.012337005501361697, erreur relative max 0.02758225117971894 sur n = 1..10 — la grille APPROCHE les modes, elle ne les clone pas (erreur O(dx²), la même que le d² discret du Ch. 9). Et l'énergie moyenne d'un état : ⟨ψ|Ĥ|ψ⟩·dx avec np.vdot (qui conjugue le PREMIER argument — le produit hermitien du Ch. 8) : pour le paquet de la leçon 1, E₀ = 0.8781986523059131 — le garde-fou que les leçons 3 et 4 devront conserver.</p>",
+      "consigne": "Implémentez <code>hamiltonien(V, dx)</code> : tridiagonale diag(2a + V), −a sur les DEUX hors-diagonales, a = 1/(2·dx²) — une seule formule np.diag, aucune boucle, le « +2a » est DANS la diagonale. Sur V = 0 (N = 100, L = 20) : eigvalsh doit rendre E₁ = 0.012092942700308043, E₂ = 0.04836007166014924, E₅ = 0.3017390064810784, et l'énergie du paquet ⟨ψ₀|Ĥ|ψ₀⟩·dx = 0.8781986523059131.",
+      "depart": "../content/lecons/ch10_l2_depart.py",
+      "harness": "../content/lecons/ch10_l2_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-schrodinger",
+          "role": "Ĥ = −(ħ²/2m)∂²/∂x² + V(x) et la discrétisation du Laplacien en différences finies (FR, reformulé)"
+        },
+        {
+          "id": "r.mit-804",
+          "role": "Les opérateurs, les états propres et la boîte infinie n²π²/2mL² (EN, reformulé)"
+        },
+        {
+          "id": "r.compphysics",
+          "role": "La matrice de Schrödinger 1D en différences finies, tridiagonale (EN, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : a = 1.0/(2.0*dx*dx) puis H = np.diag(2.0*a + V) + np.diag(np.full(N-1, -a), 1) + np.diag(np.full(N-1, -a), -1) — les DEUX bandes valent −a : H est réelle symétrique.",
+        "Indice 2 : le « 2a » est DANS la diagonale (il vient du −2a·ψ[j] du stencil) — ne l'ajoute PAS deux fois : la diagonale vaut 2a + V, pas 4a + V.",
+        "Indice 3 : l'énergie moyenne est np.real(np.vdot(psi, H @ psi))*dx — np.vdot conjugue le PREMIER argument (produit hermitien, Ch. 8) ; vérifie E₀ = 0.8781986523059131 sur le paquet de la leçon 1."
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "Évolution SANS pas : décomposition spectrale",
+      "theorie_html": "<p>L'équation de Schrödinger est LINÉAIRE et à Hamiltonien CONSTANT : la solution s'écrit EXACTEMENT ψ(t) = Σ_n e^(−iE_n·t)·⟨n|ψ₀⟩·|n⟩ — chaque état propre |n⟩ tourne de SA phase e^(−iE_n·t) et rien d'autre n'arrive. Numériquement, TROIS lignes sans aucun pas de temps : vals, vecs = np.linalg.eigh(H) (H réelle symétrique), c = vecs.conj().T @ psi0 (les amplitudes ⟨n|ψ₀⟩), puis vecs @ (np.exp(-1j*vals*t) * c) — np.exp S'APPLIQUE au TABLEAU des phases.</p><p>C'est l'algèbre linéaire à l'état pur : les vecteurs propres d'eigh sont ORTHONORMÉS, donc les modules de c ne bougent pas — norme conservée à ~1e-16 (mesuré ≤ 4e-16 à t = 1, 4, 10), énergie ⟨Ĥ⟩ constante à 7.216449660063518e-15 près (E₀ = 0.8781986523059131), et un mode isolé TOURNE : |⟨n|ψ(t)⟩ − e^(−iE_n·t)| = 3.7238012298709097e-16 sur le mode 3 (E = 0.1932531909180835) à t = 2.5. Le paquet, lui, AVANCE — mais à la vitesse de groupe DISCRÈTE v_g = sin(p₀·dx)/dx = 0.999259423850895 (⟨x⟩(2) = 5.995753106044295 contre x₀ + v_g·t = 5.99851884770179, PAS x₀ + p₀·t = 6.0) : sur un réseau, E(k) = 2a(1 − cos(k·dx)) est COURBE, et la vitesse de groupe suit la dérivée — la relation de dispersion décide du mouvement, comme pour l'onde du Ch. 9.</p>",
+      "consigne": "Implémentez <code>evolution_spectrale(H, psi0, t)</code> : vals, vecs = np.linalg.eigh(H) ; c = vecs.conj().T @ psi0 ; return vecs @ (np.exp(-1j*vals*t) * c) — TROIS lignes, zéro boucle, zéro pas de temps. Vérifie : ψ(0) = ψ₀ à 1e-12 près, norme et énergie conservées à t = 1, 4, 10, et ⟨x⟩(2) = 5.995753106044295 sur N = 300 (le paquet avance à v_g = sin(p₀·dx)/dx).",
+      "depart": "../content/lecons/ch10_l3_depart.py",
+      "harness": "../content/lecons/ch10_l3_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-schrodinger",
+          "role": "La résolution par expansion sur les états propres, les phases e^(−iE_n t/ħ) (FR, reformulé)"
+        },
+        {
+          "id": "r.mit-804",
+          "role": "Superposition d'états propres, l'évolution d'un mode = rotation de phase (EN, reformulé)"
+        },
+        {
+          "id": "r.compphysics",
+          "role": "La diagonalisation comme propagateur exact du problème dépendant du temps (EN, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : vals, vecs = np.linalg.eigh(H) — eigh suppose symétrique/hermitienne : c'est le cas (H réelle symétrique, leçon 2) et les vecteurs sortent ORTHONORMÉS.",
+        "Indice 2 : c = vecs.conj().T @ psi0 puis return vecs @ (np.exp(-1j*vals*t) * c) — le conj est SUR vecs à la décomposition ; np.exp agit sur le TABLEAU vals*t.",
+        "Indice 3 : si ψ(t) part à l'envers ou grossit, tes phases e^(+iE·t) sont retournées ou un conj manque — la rotation va dans le sens e^(−iE·t) ; à t = 0 tu dois retrouver ψ₀ à 1e-12 près."
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "Le pas de Crank-Nicolson : pourquoi Euler explicite ne peut PAS marcher",
+      "theorie_html": "<p>Euler explicite ψ ← ψ − i·Δt·H·ψ semble naturel (c'est le FTCS de la chaleur). Il est INUTILISABLE ici : sur un mode propre d'énergie E, il est MULTIPLIÉ par |1 − iEΔt| = √(1 + E²Δt²) > 1 pour TOUT Δt > 0 — la fermée (1 + E²Δt²)^(n/2) est vérifiée au bit près (mode 2, E = 0.11990591255519943, Δt = 0.05, 20 pas : ratio mesuré à 1.7763568394002505e-15 de la théorie) et l'explosion est réelle : le pire mode λ_max(H) = 4a = 50 grossit de √(1 + 50²·0.05²) = 2.69 par pas, la contamination d'arrondi s'en mêle, et la norme du paquet atteint 2.077828032024744e+121 à 300 pas (7.6e+146 à 380 pas sur le mode). AUCUN Δt ne sauve Euler : chaque mode grossit, TOUJOURS.</p><p>La sortie : Crank-Nicolson (I + iΔtH/2)·ψ⁺ = (I − iΔtH/2)·ψ — la moyenne avant/arrière. Comme H est réelle symétrique, A = I + iΔtH/2 est complexe SYMÉTRIQUE (la sous-diagonale EST off_c, pas off_c.conj()) et B = diag(conj(diag_c)) ± (−off_c) : A† = B par construction (off_c imaginaire pur), donc <strong>|ψ⁺| = |ψ| EXACTEMENT</strong> — unitaire quel que soit Δt. La tridiagonalité permet l'algorithme de Thomas en O(N) : élimination en avant (cp[0] = off_c[0]/diag_c[0], dp[0] = rhs[0]/diag_c[0], puis denom = diag_c[k] − off_c·cp[k−1]), substitution en arrière (sol[k] = dp[k] − cp[k]·sol[k+1]). Résultat : un pas identique à np.linalg.solve à 1e-12 (écart 9.034002840565942e-15 après 200 pas, norme 0.9999999999999645) et, à Δt = 0.05 (le Δt qui tue Euler), 400 pas : norme 0.9999999999999971, |norme−1| ≤ 3.1086244689504383e-15, |E − E₀| ≤ 2.6645352591003757e-15 — Euler explose, CN marche exactement.</p>",
+      "consigne": "Implémentez <code>cn_coeffs(V, dx, dt)</code> (diag_c = 1 + i·Δt·(2a + V)/2, off_c = −i·Δt·a/2 constant — le facteur DEMI est dans les DEUX) et <code>pas_cn(psi, diag_c, off_c)</code> : rhs = B·ψ (B = diag(conj(diag_c)) ± (−off_c)), puis Thomas — élimination en avant, substitution en arrière, sous-diagonale de A = off_c (A complexe symétrique). euler_pas est FOURNIE : elle sert AU CONTRASTE (norme ~1e+121 à 300 pas contre CN à 1 à 400 pas, même Δt = 0.05).",
+      "depart": "../content/lecons/ch10_l4_depart.py",
+      "harness": "../content/lecons/ch10_l4_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-cn",
+          "role": "Le schéma de Crank-Nicolson : (I − ΔtA/2)u⁺ = (I + ΔtA/2)u, moyenne avant/arrière, stabilité inconditionnelle — référence principale (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-thomas",
+          "role": "L'algorithme de Thomas : élimination O(n) pour système tridiagonal, coefficients c′ d′, substitution arrière (FR, reformulé)"
+        },
+        {
+          "id": "r.fdmbook",
+          "role": "Les schémas implicites (backward Euler, Crank-Nicolson) et leur résolution tridiagonale (EN, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : a = 1.0/(2.0*dx*dx) ; diag_c = 1.0 + 1j*dt*(2.0*a + V)/2.0 ; off_c = (-1j*dt*a/2.0)*np.ones(N-1, dtype=complex) — les /2.0 sont LE facteur de Crank-Nicolson : sans eux tu résous un AUTRE système et l'état dérive (max|ψ − ψ_ref| = 0.33262129727375034 après 200 pas).",
+        "Indice 2 : rhs = diag_c.conj()*psi ; rhs[:-1] += (-off_c)*psi[1:] ; rhs[1:] += (-off_c)*psi[:-1] — B est la conjuguée hermitienne de A : les DEUX côtés reçoivent (−off_c).",
+        "Indice 3 : Thomas : cp[0] = off_c[0]/diag_c[0], dp[0] = rhs[0]/diag_c[0] ; denom = diag_c[k] − off_c*cp[k−1] ; cp[k] = off_c/denom ; dp[k] = (rhs[k] − off_c*dp[k−1])/denom ; sol[-1] = dp[-1] ; sol[k] = dp[k] − cp[k]*sol[k+1] — la sous-diagonale est off_c (A complexe SYMÉTRIQUE), pas off_c.conj()."
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "Le paquet contre la barrière",
+      "theorie_html": "<p>La barrière rectangulaire (hauteur V₀ sur a, 0 ailleurs) a un coefficient de transmission ANALYTIQUE — à deux branches, jamais une seule : E < V₀ (sous la barrière) T = 1/(1 + V₀²·sinh²(κa)/(4E(V₀−E))) avec κ = √(2(V₀−E)) — l'onde DÉCROÎT exponentiellement dans la barrière mais T reste NON NUL : l'effet tunnel (T(0.5, 2.5, 1.2) = 0.020970088195902833, T(0.2, 2.5, 1.2) = 0.0068796407029376155). E > V₀ : la MÊME formule avec sin et κ = √(2(E−V₀)) — réflexion PARTIELLE (T(2.0, 2.5, 1.2) = 0.2192927164467453 ≠ 1 : même au-dessus, un mur réfléchit). E ≤ 0 → 0.0 exactement (et la formule diviserait par 4E(V₀−E) = 0). Mélanger les branches (sinh pour tout E > 0) donne T(2.0, 1.0, 1.0) = 0.681170860140864 au lieu de 0.8912972171417729.</p><p>La MESURE sur un paquet : propaguer (spectrale), puis compter la masse passée le bord droit — masse_droite(psi, dx, i_seuil) = Σ_{j ≥ i_seuil}|ψ[j]|²·dx (seuil inclus) : sur le scénario N = 400, barrière [194, 206), t = 10, T mesuré = 0.2864232581200776 et T + masse_gauche = 0.9999999999999993 (le partage est complet). La comparaison JUSTE n'est NI T(E_c) seul (0.2193 : écart 0.067), NI rien : c'est T̄ = 0.2920297324995983, le T moyenné sur le SPECTRE en quantité de mouvement du paquet (|T mes − T̄| = 0.0056) — un paquet DISPERSÉ échantillonne tout son éventail d'énergies. Et le miroir : le PUITS (−V₀, même géométrie) AUSSI réfléchit — T = 0.9160791849262024, R = 0.08392081507379756 ≥ 0.05 : une discontinuité de potentiel réfléchit quel que soit son signe.</p>",
+      "consigne": "Implémentez <code>transmission(E, V0, a)</code> — TROIS branches : E ≤ 0 → 0.0 ; E < V₀ → sinh (κ = √(2(V₀−E))) ; E > V₀ → sin (κ = √(2(E−V₀))) — et <code>masse_droite(psi, dx, i_seuil)</code> (seuil inclus). Vérifie T(0.5, 2.5, 1.2) = 0.02097…, T(2.0, 2.5, 1.2) = 0.21929…, T(2.0, 1.0, 1.0) = 0.89129…, puis la mesure sur le scénario N = 400 (barrière [194, 206), t = 10) : masse_droite = 0.2864232581200776.",
+      "depart": "../content/lecons/ch10_l5_depart.py",
+      "harness": "../content/lecons/ch10_l5_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-tunnel",
+          "role": "La traversée tunnel E < V₀ (κ = √(2(V₀−E)), T non nul) et le fait que le puits réfléchit aussi — référence principale (FR, reformulé)"
+        },
+        {
+          "id": "r.mit-804",
+          "role": "Barrières de potentiel, réflexion partielle E > V₀, paquet dispersé vs énergie centrale (EN, reformulé)"
+        },
+        {
+          "id": "r.compphysics",
+          "role": "Transmission mesurée (masse au-delà du seuil) vs analytique sur un paquet (EN, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : trois branches : if E <= 0.0: return 0.0 ; if E < V0: kap = sqrt(2.0*(V0-E)) et sinh ; sinon kap = sqrt(2.0*(E-V0)) et sin — la formule est 1/(1 + V0**2*sinh(kap*a)**2/(4.0*E*(V0-E))) (au-dessus : 4.0*E*(E-V0)).",
+        "Indice 2 : masse_droite(psi, dx, i_seuil) = float(np.sum(np.abs(psi[i_seuil:])**2)*dx) — le seuil est INCLUS (j ≥ i_seuil) : la masse AU BORD appartient à la droite.",
+        "Indice 3 : la mesure demande TOUT le paquet du défi : dx = 40.0/400, V[194:206] = 2.5, psi0 = paquet_gaussien(8.0, 1.5, 2.0, dx, 400), psi_fin = evolution_spectrale(H, psi0, 10.0) — T mesuré = 0.2864… contre T(E_c) = 0.2193 : le spectre décide, pas l'énergie centrale."
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Le diagnostic tunnel complet",
+    "theorie_html": "<p>Le mini-défi assemble TOUT le chapitre en UN appel : <code>diagnostic_tunnel(v0=2.5, a=1.2, t=10.0)</code> renvoie le rapport de diagnostic d'une expérience de diffusion — le paquet IMPOSÉ (L = 40, N = 400, x₀ = 8, σ₀ = 1.5, p₀ = 2, donc E_c = p₀²/2 = 2.0) contre une barrière de hauteur v0 et de largeur a CENTRÉE à x = 20, cases [round((20 − a/2)/dx), round((20 + a/2)/dx)) — ATTENTION, round() est obligatoire : int(19.4/0.1) = 193 décalerait la barrière d'une case (le piège est démasqué par le miroir a = 0.2 : centré T = 0.8827156808679892, décalé 0.8917717435877922). Le puits −v0 sur les MÊMES cases, deux propagations spectrales indépendantes, et le dictionnaire de DIX clés : norme_finale, energie_initiale/finale (⟨ψ|H|ψ⟩·dx — conservée à 4.4e-16 près), T_mesure (masse à droite du seuil), T_analytique (les DEUX branches de la leçon 5), masse_gauche, T_puits_mesure, R_puits_mesure = 1 − T_puits, et les verdicts : « tunnel » si T_mesure > 0.1 sinon « bloque », « reflechit » si R ≥ 0.05 sinon « transparent » — chaînes figées, sans accents.</p><p>Les miroirs font de ce rapport un OUTIL : v₀ = 0.5 (E_c au-dessus) → T = 0.9030625014705417, T_analytique = 0.9843393639234475 (branche sin — le repère qui démasque un sinh mis partout, qui donnerait 0.7562) ; a = 0.2 → T = 0.8827156808679892, R_puits = 0.10127988364273166 ; t = 0 → T ~ 1e-31, verdicts « bloque » ET « reflechit » : les seuils sont testés des deux côtés.</p>",
+    "consigne": "Recopiez <code>paquet_gaussien</code>, <code>norme</code>, <code>hamiltonien</code>, <code>evolution_spectrale</code> (leçons 1-3) et <code>transmission</code>, <code>masse_droite</code> (leçon 5), puis implémentez <code>diagnostic_tunnel(v0=V0_DEFI, a=A_DEFI, t=T_DEFI)</code> — le RAPPORT COMPLET d'une expérience de diffusion. Constantes IMPOSÉES (déjà dans le depart) : L_DEFI = 40, N_DEFI = 400, X0_DEFI = 8, SIGMA_DEFI = 1.5, P0_DEFI = 2, XC_DEFI = 20, V0_DEFI = 2.5, A_DEFI = 1.2, T_DEFI = 10. La barrière est CENTRÉE à x = XC_DEFI : cases [round((XC − a/2)/dx), round((XC + a/2)/dx)) avec dx = L_DEFI/N_DEFI — round() OBLIGATOIRE (int() donnerait 193 au lieu de 194). Le puits −v0 sur les MÊMES cases. DEUX propagations spectrales indépendantes (barrière, puits) jusqu'à t. Renvoie le dictionnaire de DIX clés : « norme_finale » (norme après propagation), « energie_initiale » = ⟨ψ₀|H_barrière|ψ₀⟩·dx, « energie_finale » = ⟨ψ_fin|H_barrière|ψ_fin⟩·dx, « T_mesure » = masse_droite(psi_fin, dx, i1), « T_analytique » = transmission(P0_DEFI**2/2.0, v0, a), « masse_gauche » = Σ_{j < i1}|ψ_fin[j]|²·dx, « verdict_tunnel » = « tunnel » si T_mesure > 0.1 sinon « bloque », « T_puits_mesure » = masse_droite(psi_fin_puits, dx, i1), « R_puits_mesure » = 1 − T_puits_mesure, « verdict_puits » = « reflechit » si R ≥ 0.05 sinon « transparent » — chaînes EXACTES, sans accents ni majuscules.",
+    "depart": "../content/lecons/ch10_defi_depart.py",
+    "harness": "../content/lecons/ch10_defi_tests.py",
+    "sources": [
+      {
+        "id": "r.wiki-tunnel",
+        "role": "Les deux régimes (tunnel/au-dessus) et leurs verdicts dans un même rapport (FR, reformulé)"
+      },
+      {
+        "id": "r.mit-804",
+        "role": "Le paquet dispersé vs l'énergie centrale : ce que mesure vraiment une expérience de diffusion (EN, reformulé)"
+      },
+      {
+        "id": "r.compphysics",
+        "role": "Le bilan complet d'une expérience de diffusion numérique (EN, reformulé)"
+      }
+    ],
+    "hints": [
+      "Indice 1 : i0 = round((XC_DEFI - a/2.0)/dx) ; i1 = round((XC_DEFI + a/2.0)/dx) — round() est OBLIGATOIRE (int() tronque : int(19.4/0.1) = 193, la barrière serait décalée d'une case et le miroir a = 0.2 le verrait : 0.8918 contre 0.8827).",
+      "Indice 2 : DEUX potentiels sur les MÊMES cases : V_bar[i0:i1] = v0 ; V_puits[i0:i1] = -v0 — puis deux évolutions spectrales indépendantes du MÊME psi0.",
+      "Indice 3 : les dix clés EXACTES : norme_finale, energie_initiale, energie_finale, T_mesure, T_analytique, masse_gauche, verdict_tunnel, T_puits_mesure, R_puits_mesure, verdict_puits — verdicts : « tunnel » si T_mesure > 0.1 sinon « bloque » ; « reflechit » si R_puits >= 0.05 sinon « transparent »."
+    ]
+  },
+  "suivant": {
+    "chapitre": 11,
+    "titre": "Circuits quantiques",
+    "banniere": "Chapitre 10 validé 🎉 — l'équation de Schrödinger dépendante du temps est en place : le paquet gaussien échantillonné (bords clippés, normalisation Σ|ψ|²·dx = 1 — masse clipée 2.8e-12, pic 0.8397838885309666 à x₀, phase −2.2831853071795867 = p₀·x mod 2π), l'Hamiltonien tridiagonal réel symétrique (a = 1/(2dx²), E₁ = 0.012092942700308043 contre n²π²/2L² = 0.012337005501361697, énergie du paquet 0.8781986523059131 conservée partout), l'évolution SPECTRALE sans aucun pas (norme et énergie à ~1e-15, mode propre : rotation e^(−iE·t) exacte à 3.7e-16, avance à v_g = sin(p₀·dx)/dx), Euler explicite démontré IMPOSSIBLE (fermée (1 + E²Δt²)^(n/2) vérifiée au bit, explosion réelle 2.08e+121 à 300 pas — aucun Δt ne le sauve) contre Crank-Nicolson UNITAIRE PAR CONSTRUCTION (A† = B, Thomas en O(N) : un pas == np.linalg.solve à 1e-12 ; à Δt = 0.05, 400 pas : norme 0.9999999999999971, dérive ≤ 3.1e-15), la transmission à DEUX branches (tunnel sinh T(0.5, 2.5, 1.2) = 0.020970088195902833 / au-dessus sin T(2.0, 2.5, 1.2) = 0.2192927164467453 — le mélange de branches donne 0.681170860140864 au lieu de 0.8912972171417729), la MESURE T̄ moyennée sur le spectre (0.2920297324995983, |T mes − T̄| = 0.0056 contre 0.067 pour le T(E_c) seul), le puits AUSSI réfléchissant (R = 0.08392081507379756), et le diagnostic tunnel complet en dix clés avec ses miroirs (v₀ = 0.5 : T_analytique = 0.9843393639234475 ; a = 0.2 centré : T = 0.8827156808679892 — le piège int() démasqué ; t = 0 : T ~ 1e-31 → « bloque »). Le labo a animé le tout en direct : CN + Thomas en complexes manuels, barrière ocre ou puits bleu, ⟨x⟩ et T en console. Le Chapitre 11 « Circuits quantiques » arrive avec son labo : éditeur de circuit et histogramme des probabilités de mesure (portes de Pauli, Hadamard, CNOT, superposition, états de Bell / intrication)."
+  }
+}

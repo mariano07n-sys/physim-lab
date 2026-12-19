@@ -1,0 +1,124 @@
+{
+  "chapitre": 7,
+  "titre": "Mécanique classique simulée",
+  "objectif": "À la fin du chapitre : réutiliser TON pas_rk4 du Chapitre 6, inchangé, sur quatre systèmes classiques à plusieurs degrés de liberté — pendule en grand angle (réduction d'ordre 2 → ordre 1, y = (θ, ω)), pendule double (quatre équations, une énergie E = ω₁² + ½ω₂² + ω₁ω₂·cos(θ₁−θ₂) − 2cos θ₁ − cos θ₂), orbite de Kepler (GM = 1, E = −0.5 et L = 1 pile, orbite fermée) et N corps (la somme des paires, triangle rigide de Lagrange) — puis MESURER le chaos : deux jumelles déterministes à écart initial FIXE 1e-8 (aucune graine aléatoire) divergent en d ≈ d₀·e^(λt), λ = ln(d/d₀)/t — λ ≈ 0.79 à t = 10 s sur le double pendule, contre 1.000000 pile pour un oscillateur linéaire ; le défi chiffre les NEUF grandeurs de l'espace des phases et le labo les rend vivantes.",
+  "duree_estimee": "≈ 2 h 30",
+  "progression_total": 6,
+  "temps_execution_max_s": 12,
+  "labo_type": "phases",
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "L'ordre deux devient premier",
+      "theorie_html": "<p>Le pas d'Euler, puis ton RK4, travaillent sur des systèmes d'ORDRE 1 : y' = f(t, y). Le pendule, lui, est d'ordre deux — θ'' = −(g/L)·sin θ — et TOUTE l'équation du premier chapitre tient dans une règle : réduire. On pose la vitesse comme inconnue supplémentaire, y = (θ, ω), et l'ordre deux devient un PAIRE d'ordres un :</p><p>$$y = \\begin{pmatrix}\\theta\\\\ \\omega\\end{pmatrix}, \\qquad f(t, y) = \\begin{pmatrix}\\omega\\\\ -\\sin\\theta\\end{pmatrix} \\qquad (m = L = g = 1).$$</p><p>La première composante de f EST la seconde inconnue — c'est toute la règle. Le champ porte le SINUS complet, pas la version linéaire : en petit angle (θ₀ = 0.01), sin θ ≈ θ et la série RK4 retombe sur l'oscillateur du Chapitre 5 — θ(2) = −0.00416136 contre 0.01·cos 2 = −0.00416147, écart 1.1·10⁻⁷. En grand angle, la période s'allonge : depuis θ₀ = 2.5, θ(4) = −2.0612 là où le linéaire donne 2.5·cos 4 = −1.6341 — écart 0.427 : le sin θ n'est pas une subtilité, c'est tout le pendule. Et le diagnostic d'énergie tient : E = ½ω² + 1 − cos θ se conserve, RK4 à Δt = 0.001 sur 1000 pas dérive de 0.0 pile, là où Euler à Δt = 0.05 la gonfle de +4.8·10⁻². Le MÊME pas_rk4, appliqué sans le changer.</p>",
+      "consigne": "Recopiez <code>pas_rk4</code> (Chapitre 6) ; implémentez <code>pendule_pas(y, dt)</code> — UN pas de RK4 sur la réduction y = np.array([θ, ω]) avec la f fournie. La suite colle des ancres fermées, pas des opinions.",
+      "depart": "../content/lecons/ch7_l1_depart.py",
+      "harness": "../content/lecons/ch7_l1_tests.py",
+      "sources": [
+        {"id": "r.wiki-dpend", "role": "Le régime pendulaire et l'équation d'angle θ'' = −(g/L)·sin θ, l'angle mesuré depuis la verticale (référence principale d'introduction, FR)"},
+        {"id": "r.mit-1803sc", "role": "La mise en système d'ordre 1 : l'écriture y' = f(t, y) universelle"},
+        {"id": "r.scilectures", "role": "Conventions NumPy : le même pas pour un scalaire et un tableau"}
+      ],
+      "hints": [
+        "Indice 1 : la réduction : y = np.array([theta, omega]) et f(t, y) = np.array([y[1], -sin(y[0])]) — la vitesse passe en tête, l'accélération −sin en queue.",
+        "Indice 2 : pendule_pas(y, dt) = pas_rk4(f_pendule, 0.0, np.asarray(y, float), dt) — recopie ton pas_rk4 du Chapitre 6, il travaille déjà sur des tableaux ; ne réinvente rien.",
+        "Indice 3 : le diagnostic : E = 0.5*omega² + 1 − cos(theta). Si la série du grand angle dérive, vérifie que f porte sin(theta) et PAS theta (garder theta seul figerait la période du petit angle : tu perdrais tout l'allongement)."
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "Le pendule double : quatre équations",
+      "theorie_html": "<p>La réduction d'ordre se joue DEUX fois : le double pendule vit dans quatre variables y = (θ₁, θ₂, ω₁, ω₂), les deux vitesses en tête, les deux accélérations derrière. À masses et longueurs égales (m = L = g = 1) et Δ = θ₁ − θ₂, les équations se compactent (den = 3 − cos 2Δ) :</p><p>$$\\theta_1'' = \\frac{-3\\sin\\theta_1 - \\sin(\\theta_1 - 2\\theta_2) - 2\\sin\\Delta\\,(\\omega_2^2 + \\omega_1^2\\cos\\Delta)}{3 - \\cos 2\\Delta}, \\qquad \\theta_2'' = \\frac{2\\sin\\Delta\\,(2\\omega_1^2 + 2\\cos\\theta_1 + \\omega_2^2\\cos\\Delta)}{3 - \\cos 2\\Delta}.$$</p><p>Une formule aussi dense se VÉRIFIE par un oracle indépendant : les équations de Lagrange d'origine, 2θ₁'' + cos Δ·θ₂'' = −2 sin θ₁ − sin Δ·ω₂² et cos Δ·θ₁'' + θ₂'' = − sin θ₂ + sin Δ·ω₁², résolues par Cramer (det = 2 − cos²Δ) — la forme compacte coïncide au 10⁻¹⁶ près. L'énergie E = <strong>ω₁²</strong> + ½ω₂² + ω₁ω₂·cos Δ − 2cos θ₁ − cos θ₂ : le ω₁² est ENTIER, car le bras 1 emporte les DEUX poids en rotation. RK4 à Δt = 0.002 sur 2500 pas dérive de 2.3·10⁻¹⁴, contre 2.1·10⁻² pour Euler à Δt = 0.01 — et (0, 0, 0, 0) est un équilibre exact : f y vaut zéro au bit près.</p>",
+      "consigne": "Recopiez <code>pas_rk4</code> ; implémentez <code>f_double(t, y)</code> (forme compacte verrouillée), <code>double_pas(y, dt)</code> et <code>energie_double(y)</code>. La suite re-calculait un oracle Cramer indépendant — la coïncidence au 10⁻¹⁶ près remplace toute confiance.",
+      "depart": "../content/lecons/ch7_l2_depart.py",
+      "harness": "../content/lecons/ch7_l2_tests.py",
+      "sources": [
+        {"id": "r.myphysicslab", "role": "La forme compacte des équations du double pendule à masses et longueurs égales, dont la dérivation est reformulée (référence principale)"},
+        {"id": "r.wiki-dpend", "role": "Le système à quatre variables et le chaos du mouvement, reformulés (FR)"},
+        {"id": "r.compphysics", "role": "L'énergie comme diagnostic du simulateur (le bras 1 emporte les deux poids)"}
+      ],
+      "hints": [
+        "Indice 1 : f_double reçoit y = (θ1, θ2, w1, w2) et renvoie np.array([w1, w2, a1, a2]) — les vitesses passent d'abord, comme pour le pendule simple.",
+        "Indice 2 : la forme verrouillée : d = θ1 − θ2 ; den = 3 − cos(2*d) ; a1 = (−3*sin(θ1) − sin(θ1 − 2θ2) − 2*sin(d)*(w2² + w1²*cos(d)))/den ; a2 = 2*sin(d)*(2*w1² + 2*cos(θ1) + w2²*cos(d))/den.",
+        "Indice 3 : l'énergie : E = w1² + 0.5*w2² + w1*w2*cos(d) − 2*cos(θ1) − cos(θ2) — le w1² en ENTIER (le bras 1 emporte les deux poids) ; si la série de 2500 pas dérive, c'est cette formule ou les équations qu'il faut revoir."
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "Kepler : l'orbite fermée",
+      "theorie_html": "<p>La gravitation aussi se réduit : y = (x, y, vₓ, v_y) et, avec GM = 1 posé,</p><p>$$f(y) = \\begin{pmatrix} v_x \\\\ v_y \\\\ -x/r^3 \\\\ -y/r^3 \\end{pmatrix}, \\qquad r = \\sqrt{x^2 + y^2}.$$</p><p>Deux invariants se lisent PILE dans les ancres : l'énergie E = ½v² − 1/r et le moment angulaire L = x·v_y − y·vₓ. Depuis (1, 0, 0, 1) : E = −0.5 EXACTEMENT et L = 1 EXACTEMENT — c'est l'orbite circulaire (v² = GM/r pile), et la série RK4 à Δt = 0.002 la tient à 5·10⁻¹³ de r près, invariants à ~2.4·10⁻¹⁵. Toute orbite bornée de ce champ est une ellipse FERMÉE : depuis (1, 0, 0, 0.8), l'équation vis-viva E = −GM/(2a) coud l'énergie à la géométrie — a = −1/(2E) = 0.7352941176470589, e = 0.36, donc r_min = a(1−e) = 0.47058823529411775 (mesuré 0.47058837, écart 1.4·10⁻⁷) et r_max = a(1+e) = 1.0 pile. Et l'orbite revient : après une période T = 2π à Δt = T/1000, l'écart au départ est 2.3·10⁻¹⁰ — la fermeture est le test le plus honnête du chapitre.</p>",
+      "consigne": "Recopiez <code>pas_rk4</code> — <code>f_kepler</code> est fournie ; implémentez <code>kepler_pas(y, dt)</code> (un pas) et <code>kepler_serie(y0, dt, n)</code> (la liste COMPLÈTE, n + 1 états).",
+      "depart": "../content/lecons/ch7_l3_depart.py",
+      "harness": "../content/lecons/ch7_l3_tests.py",
+      "sources": [
+        {"id": "r.wiki-kepler", "role": "Les lois de Kepler reformulées : orbites fermées, période, vis-viva (référence principale, FR)"},
+        {"id": "r.mit-1803sc", "role": "L'orbite circulaire exacte comme solution de référence (v² = GM/r)"},
+        {"id": "r.scilectures", "role": "La structure de série pas à pas en NumPy (n + 1 états)"}
+      ],
+      "hints": [
+        "Indice 1 : kepler_pas(y, dt) = pas_rk4(f_kepler, 0.0, np.asarray(y, float), dt) — la f_kepler fournie fait déjà le travail d'attraction.",
+        "Indice 2 : la série : [y0] au départ, puis n applications de kepler_pas en ajoutant chaque état — la liste COMPLÈTE, n + 1 valeurs.",
+        "Indice 3 : les invariants se lisent sur chaque état : E = 0.5*(vx² + vy²) − 1/r et L = x*vy − y*vx — sur une vraie orbite, ils restent collés à −0.5 et 1 à un poil de virgule flottante près."
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "N corps : la somme des paires",
+      "theorie_html": "<p>Le problème à N corps tient ENTIÈREMENT dans une somme : l'accélération du corps i est la somme des tirées de tous les autres, paire par paire (G = 1) :</p><p>$$\\vec a_i = \\sum_{j \\neq i} G\\,m_j\\,\\frac{\\vec r_j - \\vec r_i}{\\left|\\vec r_j - \\vec r_i\\right|^3}.$$</p><p>Chaque paire obéit à la 3e loi de Newton (mᵢaᵢ + mⱼaⱼ = 0 dans le doublet 2/1 : a₀ = −0.25, a₁ = 0.5), donc le momentum total P = Σ mᵢvᵢ se conserve — mesuré 2.4·10⁻¹⁵ sur 2500 pas RK4. La solution particulière de Lagrange : trois masses égales aux sommets d'un triangle équilatéral de rayon R = 1, chaque accélération de norme √3/3 = 0.5773502691896257 pointée PILE vers le centre ; la vitesse tangentielle v = ω·R avec <strong>ω = √(√3/3) = 0.7598356856515925</strong> et le triangle tourne RIGIDE — à t = 5 s, les positions intégrées collent au triangle tourné à 5.9·10⁻¹³ près. À la demi-période (t ≈ 4.134 s), tout le monde se retrouve à l'antipode (écart 4.3·10⁻⁴). L'énergie totale : E = Σ ½mᵢvᵢ² − Σ<sub>i&lt;j</sub> G·mᵢmⱼ/rᵢⱼ, vaut −√3/2 = −0.8660254037844386 pile et dérive de 6.7·10⁻¹⁶ — une constellation entière qui tient debout.</p>",
+      "consigne": "Implémentez <code>acc_n_corps(pos, masses)</code> — la somme des paires, aᵢ = Σ<sub>j≠i</sub> mⱼ(rⱼ−rᵢ)/|rⱼ−rᵢ|³ — et <code>energie_n_corps(pos, vel, masses)</code>. La <code>config_lagrange()</code> est fournie au départ ; les séries du test intègrent TON acc_n_corps avec le pas_rk4 de référence.",
+      "depart": "../content/lecons/ch7_l4_depart.py",
+      "harness": "../content/lecons/ch7_l4_tests.py",
+      "sources": [
+        {"id": "r.wiki-nbody", "role": "La somme des paires et la 3e loi, les solutions particulières de Lagrange (référence principale, FR)"},
+        {"id": "r.compphysics", "role": "Le projet gravitation par paires : la double boucle i ≠ j et la conservation"},
+        {"id": "r.scilectures", "role": "Tableaux NumPy (n, 2) et boucles i < j pour les paires"}
+      ],
+      "hints": [
+        "Indice 1 : la somme des paires : a[i] += m[j]*(rj − ri)/dist**3 — attention à écarter i == j ; l'accélération pointe dans la direction i → j : vers le corps qui attire.",
+        "Indice 2 : l'énergie : 0.5*m[i]*(vx² + vy²) pour la KINÉTIQUE, −m[i]*m[j]/dist en somme i < j pour la POTENTIELLE — elle est NÉGATIVE, c'est elle qui tient la constellation.",
+        "Indice 3 : le test rigide : ta série intégrée est comparée au triangle tourné de l'angle ω*t avec ω = sqrt(sqrt(3)/3) ≈ 0.7598 — si elle dérive, vérifie la boucle de la somme (positions de Lagrange à R = 1, vitesse tangentielle v = ω·R)."
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "Le chaos se mesure",
+      "theorie_html": "<p>Le chaos n'est pas une impression, c'est un NOMBRE. La méthode des jumelles : deux trajectoires identiques SAUF l'écart initial d₀ — ici Δθ₁ = 1e-8, DÉTERMINISTE et FIXE (aucune graine : l'intégrateur, le pas et les équations sont exactement les mêmes) — avancent côte à côte, chacune dans sa propre série, sous les MÊMES équations : d(t) = ‖y_A(t) − y_B(t)‖. Le double pendule au lancement (2.8, 2.2, 0, 0) : d(0) = 1.000000·10⁻⁸ → d(5 s) = 1.39·10⁻⁷ → d(10 s) = 2.65·10⁻⁵ — ratio d/d₀ = 2653 : la croissance est exponentielle,</p><p>$$d(t) \\approx d_0\\,e^{\\lambda t} \\quad\\Longrightarrow\\quad \\lambda = \\frac{\\ln(d/d_0)}{t} = 0.788 \\text{ mesuré ici}.$$</p><p>Bloqué à 1 en revanche : l'oscillateur linéaire, ratios de jumelles = 1.000000 pile — ses jumelles gardent leur écart : le chaos est une propriété du SYSTÈME, pas de l'intégrateur. Le λ MESURÉ dépend du pas temporel et du temps d'observation — c'est pourquoi les tests le gardent dans une fenêtre honnête. Et la fidélité physique intacte : l'énergie dérive de moins de 4.4·10⁻¹⁰ — la divergence des trajectoires, OUI ; le dérangement de l'intégrateur, NON.</p>",
+      "consigne": "Recopiez <code>pas_rk4</code>, <code>f_double</code>, <code>double_pas</code>, <code>energie_double</code> (leçon 2) ; implémentez <code>jumelles(dt=DT_L5, n=N_L5)</code> — lancement moyen, jumelle, distance, ratio, lyapunov. TOUT est déterministe : l'écart initial est FIXE à 1e-8, aucune graine.",
+      "depart": "../content/lecons/ch7_l5_depart.py",
+      "harness": "../content/lecons/ch7_l5_tests.py",
+      "sources": [
+        {"id": "r.wiki-lyapunov", "role": "La croissance d ≈ d₀·e^(λt) et l'exposant de Liapounov estimé (référence principale, FR)"},
+        {"id": "r.compphysics", "role": "Le double pendule comme banc d'essai du chaos en simulation"},
+        {"id": "r.myphysicslab", "role": "La sensibilité aux conditions initiales, mise en scène informatiquement"}
+      ],
+      "hints": [
+        "Indice 1 : deux états : y_a = np.array([2.8, 2.2, 0., 0.]) et y_b = y_a.copy() puis y_b[0] += 1e-8 — la jumelle n'est PAS un tirage au sort, c'est un écart DÉTERMINISTE.",
+        "Indice 2 : n pas dans CHAQUE série : y_a = double_pas(y_a, dt) et y_b = double_pas(y_b, dt) séparément — côte à côte, jamais l'un avec l'autre.",
+        "Indice 3 : la mesure : distance = ‖fin_a − fin_b‖ (norme 2 des 4 composantes) ; ratio = distance/1e-8 ; lyapunov = log(ratio)/(n*dt) — les trois nombres racontent la MÊME histoire à trois échelles."
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Mini-défi : Le chaos chiffré",
+    "theorie_html": "<p>Tu as le pendule double (L2), les jumelles (L5), l'énergie fidèle : il reste à assembler le TABLEAU DE BORD complet de l'espace des phases — les NEUF grandeurs qui décrivent en même temps la divergence ET la fidélité physique. À t = 8 s (dt = 0.002, n = 4000), le lancement (2.8, 2.2, 0, 0) donne fin ≈ (−3.42127, −8.36238, −0.07838, −0.32250), distance = 2.109340417107988·10⁻⁶, ratio = 210.9, λ estimé = 0.669. La subtilité qui piège les solutions paresseuses : la jumelle a SA PROPRE énergie initiale — décalée de +6.7·10⁻⁹ de la principale (ΔE ≈ 2 sin θ₁ · d₀ : déplacer θ₁ de 1e-8 change le potentiel d'un poil). Normalisée à l'E₀ de la PRINCIPALE, sa dérive lirait 2.7·10⁻⁹ — un résidu de l'écart initial, pas une erreur du schéma ; normalisée À SA PROPRE E₀, elle retombe à 2.7·10⁻¹², aussi fine que la principale. Et le rythme d'une croissance exponentielle fluctue d'intervalles en intervalles : ratio ≈ 4.6 à t = 2 s, ≈ 27 à t = 4 s, ≈ 35 à t = 6 s, puis 210.9 à t = 8 s — la moyenne se lit sur la durée longue, pas sur le début.</p>",
+    "consigne": "Recopiez <code>pas_rk4</code>, <code>f_double</code>, <code>double_pas</code>, <code>energie_double</code> (leçon 2) ; implémentez <code>espace_phases(dt=DT_DEFI, n=N_DEFI)</code> (constantes IMPOSÉES : DT_DEFI = 0.002 s, N_DEFI = 4000 pas → t_final = 8 s ; lancement moyen, jumelle à l'écart fixe) qui renvoie le dictionnaire de NEUF clés : <code>{\"fin\", \"jumelle_fin\", \"E0\", \"Efin\", \"E0jumelle\", \"Efinjumelle\", \"distance\", \"ratio\", \"lyapunov\"}</code> — avec E0jumelle calculée sur SON état de départ (SA PROPRE E₀ !). Ce défi débloque le chapitre 8.",
+    "depart": "../content/lecons/ch7_defi_depart.py",
+    "harness": "../content/lecons/ch7_defi_tests.py",
+    "sources": [
+      {"id": "r.wiki-lyapunov", "role": "Le banc de mesure du défi : l'exposant estimé sur la durée longue (référence principale, FR)"},
+      {"id": "r.wiki-dpend", "role": "Le système simulé : quatre équations, le chaos chiffré (FR)"},
+      {"id": "r.compphysics", "role": "Le diagnostic d'énergie appliqué aux DEUX jumelles"}
+    ],
+    "hints": [
+      "Indice 1 : deux séries SÉPARÉES : y_a depuis (2.8, 2.2, 0, 0), y_b depuis (2.8, 2.2, 0, 0) + 1e-8 sur θ₁ — n applications de double_pas chacune (pas DT_DEFI · N_DEFI au total).",
+      "Indice 2 : les DEUX énergies initiales se calculent AVANT de partir : E0 = energie_double(y_a_0) et E0jumelle = energie_double(y_b_0) — elles diffèrent de ~6.7e-9, c'est NORMAL et c'est le point clé du test.",
+      "Indice 3 : NEUF clés, pas une de moins : fin, jumelle_fin, E0, Efin, E0jumelle, Efinjumelle, distance, ratio, lyapunov — distance = ‖fin − jumelle_fin‖, ratio = distance/1e-8, lyapunov = log(ratio)/(DT_DEFI*N_DEFI)."
+    ]
+  },
+  "suivant": {
+    "chapitre": 8,
+    "titre": "Bases de la mécanique quantique",
+    "banniere": "Chapitre 7 validé 🎉 — le laboratoire est passé à l'échelle : quatre systèmes classiques simulés avec le MÊME pas_rk4, et le chaos rapporté en chiffres, pas en adjectifs. À t = 8 s, les jumelles (écart initial 1e-8) finissent à 2.11·10⁻⁶ l'une de l'autre : ratio 210.9, λ estimé = 0.669 (fenêtre honnête, le miroir régulier reste à 1.000000). Physique saine des deux côtés : |Efin/E0 − 1| ≤ 2.7·10⁻¹² (la jumelle normalisée à SA PROPRE E₀, décalée de +6.7·10⁻⁹). Chaque institution tient sa note : Kepler a refermé son orbite à 2.3·10⁻¹⁰ près, la constellation de Lagrange a tourné rigide à 5.9·10⁻¹³. Le Chapitre 8 « Bases de la mécanique quantique » — notation de Dirac, kets, amplitudes complexes, postulat de la mesure, qubit unique — arrive avec son labo : une sphère de Bloch 3D interactive."
+  }
+}

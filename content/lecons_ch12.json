@@ -1,0 +1,178 @@
+{
+  "chapitre": 12,
+  "titre": "Méthodes de Monte Carlo et systèmes à plusieurs corps",
+  "objectif": "À la fin du chapitre : faire entrer le HASARD dans la boîte à outils — mais un hasard REPRODUCTIBLE, premier chapitre STOCHASTIQUE de la série (la règle « aucune graine » des chapitres 3-11 devient « graines FIGÉES obligatoires » : leçons côté NumPy np.random.default_rng(graine) — PCG64, graines 42 et 7 ; labo côté PRNG maison mulberry32, graines 42 et 43). Côté Generator : rng.random(4) à graine 42 = (0.77395605, 0.43887844, 0.85859792, 0.69736803) DEUX FOIS identique au bit (array_equal) — la définition d'un PRNG ; uniformes 1e5 dans [0, 1), moyenne 0.5006249366621588 dans 3/√(12·1e5) = 0.0027386127875258306 ; π̂ par rejet (x = 2u−1 PUIS y = 2u−1, π̂ = 4·dedans/n) : 3.12 (n=100), 3.08 (n=1000), 3.1256 (n=1e4), 3.14178 (n=1e6) à graine figée, 3.1464 (graine 42, n=5000) contre 3.1248 (graine 7) — l'erreur tombe comme 1/√n, σ_th = √(π(4−π)/n) = 0.01642183367736324 à n = 1e4 ; les dés sur UN flux : freq(7) = 0.16884 (3σ binomiale 0.0035355339059327377) — et le PIÈGE mesuré : deux générateurs à la MÊME graine rendent des suites identiques, somme toujours paire, freq(7) = 0.0. Côté intégration par la moyenne : I = e−1 = 1.718281828459045 au bit, σ_th(eˣ) = √((e²−1)/2 − (e−1)²) = 0.4919711449391777, Î(1e4) = 1.7132106910860385 ± 0.004907875442449364 dans 3σ̂, 4/(1+x²) : 3.148254239582745 ± 0.006418473879844455 (π au-DESSUS duquel Î se place : +0.006661585992951746) ; le duel honnête : trapèzes N=100 = 1.7182961474504177, erreur 1.431899137260828e-05 — le trapèze GAGNE en dimension 1 (350× mieux) mais est IMPOSSIBLE en dimension 100 (10^100 cases à quadriller) : Monte Carlo, Î_d = 1.7183116599628316 ± 0.0004899431095507914 avec 10⁶ tirages — l'erreur ne dépend PAS de la dimension. Côté importance : g = eˣ/(e−1), CDF⁻¹(u) = log1p((e−1)u), poids constants e−1 → Î = 1.7182818284590449, σ̂ = 2.4193883984793375e-18 (variance ANNULÉE) ; uniforme σ̂ = 0.004907875442449364, triangulaire 2x PIRE (σ̂ = 0.010499762374727812), SANS poids → biais (e+1)/2 = 1.8591409142295225 (mesuré 1.854195007637917) ; π par importance : 3.141592653589794 à 8.88e-16. Côté Metropolis 1D (cible N(0,1), DEUX tirages par pas — proposition puis acceptation) : acceptation 0.9012 (δ=0.5), 0.63275 (δ=2), 0.3217 (δ=5) ; ρ₁ = 0.9641467485659413 / 0.6982447004376097 / 0.5784970985144663 (échantillons CORRÉLÉS) ; burn-in x₀=10 : 1.1717533242319995 sur les 100 premiers contre 0.018738114215771134 après ; σ = 1.0059152570110854 ≈ 1 ; vals[0] == vals[1] au bit. Côté Ising 2D (L=16, frontières périodiques, départ froid, ΔE = 2·s·Σvoisins ∈ {−8, −4, 0, +4, +8} RECALCULÉ FRAIS à chaque site — un ΔE figé par balayage crée un damier antiferromagnétique, E/spin positif à T = 2 : piège mesuré et corrigé) : |m| = 1.0 / 0.96875 / 0.1171875 / 0.0078125 à T = 1 / 2 / 3 / 4 (E/spin −2.0 / −1.875 / −0.5625 / −0.515625), T_c = 2/ln(1+√2) = 2.269185314213022, facteurs précalculés exp(−4/T), exp(−8/T) ; miroirs : graine 7 → 0.9453125, 20 balayages → 0.890625, L=8 → 0.96875. Le défi CHAÎNE les cinq outils sur UN SEUL flux (π → intégrale → importance → MCMC → Ising 2.0 puis 3.0) — dix clés, valeurs DIFFÉRENTES des leçons isolées (le flux a avancé) : pi_rejet 3.1256, integrale 1.722325370775217 ± 0.0049146928956665505, importance 1.7182818284590449 (écart 2.22e-16), acceptation 0.6321, mag_froide 0.859375 > 0.5, mag_chaude 0.0546875 < 0.2, tc INVARIANTE à toute graine. Toute comparaison physique tient dans une bande ±3σ (loi des grands nombres).",
+  "duree_estimee": "≈ 2 h 30",
+  "progression_total": 6,
+  "temps_execution_max_s": 4,
+  "labo_type": "montecarlo",
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "Dés reproductibles : l'objet Generator",
+      "theorie_html": "<p>Un générateur pseudo-aléatoire est une <strong>FORMULE</strong> : une graine entre, une suite de nombres sort, TOUJOURS la même à graine égale — le hasard est un calcul, donc répétible. NumPy le dit avec l'objet <code>Generator</code> : <code>rng = np.random.default_rng(42)</code> fabrique un générateur PCG64 semé ; <code>rng.random(n)</code> rend n uniformes dans [0, 1) ; <code>rng.integers(1, 7, size=n)</code> rend n dés à six faces. Mesuré : deux générateurs FRAIS à graine 42 produisent EXACTEMENT la même suite — <code>rng.random(4)</code> = (0.77395605, 0.43887844, 0.85859792, 0.69736803) deux fois (array_equal au bit). Le contrat de la semaine : TOUT tirage passe par le <code>rng</code> PASÉ en argument — jamais le flux legacy global (<code>np.random.uniform</code> sans objet), qui avance sans vous et rend le résultat IRRÉPRODUCTIBLE.</p><p>L'estimateur de Monte Carlo type : estimer <strong>π par rejet</strong> en lançant n points uniformes dans le carré [−1, 1)² — dedans si x² + y² ≤ 1, π̂ = 4·dedans/n (aire du carré 4, aire du disque π) : 3.12 à n = 100, 3.08 à n = 1000, 3.1256 à n = 10 000, 3.14178 à n = 1 000 000 (graine 42 figée ; graine 7 donne 3.1248 à n = 5000 contre 3.1464 — même code, autre graine, autre valeur, MÊME méthode). L'erreur typique est σ_th = √(π(4−π)/n) : à n = 1e4, 0.01642183367736324 — l'erreur mesurée 0.01599 tient dans 3σ. Et le piège de la graine dupliquée : tirer d1 et d2 de DEUX générateurs à la MÊME graine donne deux suites IDENTIQUES — la somme de deux dés identiques est toujours paire, la fréquence du 7 tombe à 0.0 : un seul flux, deux tirages successifs, freq(7) = 0.16884 (3σ binomiale 0.0035355339059327377).</p>",
+      "consigne": "Implémentez <code>fabrique_generator(graine)</code> — np.random.default_rng(graine) — <code>uniformes(rng, n)</code> — rng.random(n) — <code>estime_pi_rejet(rng, n)</code> — π̂ = 4·dedans/n avec x = 2u−1 PUIS y = 2u−1 DANS CET ORDRE — et <code>freq_somme_des(rng, n)</code> — d1 = rng.integers(1, 7, size=n) PUIS d2 = rng.integers(1, 7, size=n), rend le tableau des sommes d1 + d2. Vérifiez : même graine → même suite au bit, uniformes 1e5 bornés et moyenne dans 3σ, π̂ 3.1256 exact à n = 1e4 dans 3σ, la convergence 3.12/3.08/3.14178, freq(7) = 0.16884 dans 3σ binomiale, et la reproductibilité au bit (3.1464 == 3.1464 à graine 42, ≠ 3.1248 à graine 7).",
+      "depart": "../content/lecons/ch12_l1_depart.py",
+      "harness": "../content/lecons/ch12_l1_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-montecarlo",
+          "role": "L'estimation de π par échantillonnage du carré : l'idée fondatrice de la méthode — référence principale (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-pseudo-alea",
+          "role": "Graine + algorithme = suite répétée à l'identique : la définition d'un PRNG (FR, reformulé)"
+        },
+        {
+          "id": "r.scilectures",
+          "role": "Les conventions NumPy : np.random.default_rng, l'objet Generator, random et integers (EN, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : fabrique_generator(g) : return np.random.default_rng(g) — PAS np.random.seed(g) + np.random.random : le flux legacy global avance tout seul, deux appels ne rendront jamais la même chose (c'est le contrôlé REPRODUCTIBLE).",
+        "Indice 2 : estime_pi_rejet(rng, n) : x = rng.random(n) * 2.0 - 1.0 PUIS y = rng.random(n) * 2.0 - 1.0 — l'ORDRE des tirages fixe les ancres : x consomme les n premiers, y les n suivants ; dedans = (x*x + y*y) <= 1.0 ; return 4.0 * int(dedans.sum()) / n.",
+        "Indice 3 : freq_somme_des(rng, n) : d1 = rng.integers(1, 7, size=n) PUIS d2 = rng.integers(1, 7, size=n) sur le MÊME rng — deux générateurs à la même graine rendraient d1 == d2 (somme toujours paire, freq(7) = 0.0 : le piège mesuré)."
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "Intégrer par la moyenne : ⟨f⟩ ± σ/√N",
+      "theorie_html": "<p>Intégrer f, c'est moyenner f sur des tirages uniformes : <strong>Î = ⟨f(u)⟩</strong> et l'erreur typique est σ̂ = std(f(u), ddof=1)/√n — la loi des grands nombres en version calculable. Pour f = eˣ sur [0, 1] : I = e − 1 = 1.718281828459045 (au bit) et la variance théorique est ∫f² − (∫f)² = (e²−1)/2 − (e−1)², d'où σ_th = 0.4919711449391777 — l'erreur attendue tombe comme σ_th/√n : 0.01567111767987707 à n = 1000, 0.004907875442449364 à n = 1e4, 0.0015548598365198057 à n = 1e5 (ratio EXACTEMENT 10 entre 3σ/√1e3 et 3σ/√1e5). Mesuré à graine 42, n = 1e4 : Î = 1.7132106910860385, σ̂ = 0.004907875442449364, |Î − I| = 0.005071137373006573 ≤ 3σ̂ — le résultat tient dans SA barre. Pareil pour π : f(x) = 4/(1+x²) sur [0, 1] donne Î = 3.148254239582745 ± 0.006418473879844455, au-DESSUS de π (+0.006661585992951746, dans la bande).</p><p>Et le duel honnête en 1D : le trapèze composite à N = 100 vaut 1.7182961474504177 — erreur 1.431899137260828e-05, 350 fois MIEUX que le Monte Carlo à n = 1e4 — le trapèze gagne en dimension 1. MAIS le trapèze quadrille un réseau : en dimension d, N^(1/d) points par axe → en dimension 100, 10^100 cases — impossible. Le Monte Carlo, lui, moyenne : chaque « échantillon » peut être la moyenne de f sur d tirages — 10 000 échantillons de dimension 100 (1e6 tirages au total) donnent Î = 1.7183116599628316, σ̂_d = 0.0004899431095507914, erreur 2.9831503786548197e-05 ≤ 3σ̂_d : <strong>l'erreur du Monte Carlo NE DÉPEND PAS de la dimension</strong> — c'est LE argument de la méthode.</p>",
+      "consigne": "Implémentez <code>integrale_mc(f, rng, n)</code> — rend le couple (Î, σ̂) avec σ̂ = f(rng.random(n)).std(ddof=1)/√n — <code>trapezes(f, a, b, N)</code> — le trapèze composite du Ch. 3, les bouts pèsent moitié — et <code>sigma_theorique_ex()</code> — √((e²−1)/2 − (e−1)²). Vérifiez : eˣ n=1e4 dans sa barre 3σ, la variance théorique, π par la moyenne (Î au-dessus de π, dans la bande), le duel 1D (trapèze gagnant), la loi 1/√n (ratio 10.0 exact), et la dimension 100 (σ̂_d, 10^100 cases impossibles).",
+      "depart": "../content/lecons/ch12_l2_depart.py",
+      "harness": "../content/lecons/ch12_l2_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-montecarlo",
+          "role": "La moyenne empirique comme intégrale et l'erreur en 1/√N — référence principale (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-grands-nombres",
+          "role": "La convergence de la moyenne empirique et l'erreur typique σ/√N (FR, reformulé)"
+        },
+        {
+          "id": "r.compphysics",
+          "role": "Le Monte Carlo en projet complet : estimateurs, barres d'erreur, dimension (EN, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : integrale_mc(f, rng, n) : v = f(rng.random(n)) ; return (v.mean(), v.std(ddof=1) / math.sqrt(n)) — le ddof=1 est l'écart-type ÉCHANTILLONNEL (divise par n−1) ; sans lui la barre est un poil trop optimiste.",
+        "Indice 2 : trapezes(f, a, b, N) : x = np.linspace(a, b, N+1) ; return float(np.sum(f(x)) * (b−a)/N − (f(a) + f(b)) * (b−a)/(2.0*N)) — les deux BOUTS pèsent moitié : le np.sum compte f(a) et f(b) entiers, on retire la moitié de chacun.",
+        "Indice 3 : σ_th/√n : la barre 3σ à n = 1e3 est 10× plus large qu'à n = 1e5 — gagner UN chiffre d'erreur coûte ×100 de tirages : c'est la loi 1/√n, elle n'épargne personne."
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "Échantillonner une loi : l'importance",
+      "theorie_html": "<p>Tirer uniforme et moyenner f, c'est intégrer — mais on peut faire BEAUCOUP mieux en tirant là où f <strong>PÈSE</strong> : ⟨f⟩_g = ⟨f/g⟩_g. Le contre-exemple parfait : f = eˣ sur [0, 1] et la densité EXACTEMENT proportionnelle g(x) = eˣ/(e−1). La recette d'échantillonnage : la fonction de répartition de g est G(x) = (eˣ−1)/(e−1), son inverse est CDF⁻¹(u) = log1p((e−1)·u) — tirer u uniforme et poser x = log1p((e−1)u) SUIV g (les 4 premiers x à graine 42 : 0.84581445, 0.56196551, 0.90636693, 0.78767288). Alors le poids w = f/g = eˣ·(e−1)/eˣ est CONSTANT = e−1 : Î = ⟨w⟩ = 1.7182818284590449 et σ̂ = 2.4193883984793375e-18 — <strong>la variance est ANNULÉE</strong>, l'estimateur ne se trompe plus que d'un ulp.</p><p>À l'autre bout : g uniforme (tirer x = u, poids eˣ) rend σ̂ = 0.004907875442449364 — honnête mais rien de plus ; g = 2x (triangulaire, CDF⁻¹ = √u, poids eˣ/(2x)) rend σ̂ = 0.010499762374727812 — <strong>PIRE que l'uniforme</strong> : un g mal choisi AGGRAVE (il concentre les tirages là où f est petite). Et la faute classique : échantillonner g en oubliant les poids f/g — la moyenne de eˣ tombe à 1.854195007637917, biaisée vers (e+1)/2 = 1.8591409142295225, très loin de e−1 = 1.718281828459045 : l'estimateur est ⟨f/g⟩, jamais ⟨f⟩ sous g. Même recette pour π : f = 4/(1+x²) sur [0, 1], g = f/π, CDF⁻¹(u) = tan(u·π/4) → poids π constants → Î = 3.141592653589794, |Î − π| = 8.881784197001252e-16, σ̂ = 9.015789899485902e-18.</p>",
+      "consigne": "Implémentez <code>tirage_g(rng, n)</code> — log1p((e−1)·u) — <code>importance_exacte(rng, n)</code> — (⟨w⟩, σ̂) avec w = eˣ·(e−1)/eˣ — <code>importance_uniforme(rng, n)</code> — x = u, w = eˣ — <code>importance_triangulaire(rng, n)</code> — x = √u, w = eˣ/(2x) — et <code>importance_pi(rng, n)</code> — x = tan(u·π/4), w = f·π/f. Vérifiez : le tirage exact déterministe dans (0, 1], la variance ANNULÉE (σ̂ ≤ 1e-15), le duel des g (triangulaire PIRE que l'uniforme), le biais sans poids ((e+1)/2), π par importance (3.141592653589794 à 1e-12), et la cohérence du poids constant.",
+      "depart": "../content/lecons/ch12_l3_depart.py",
+      "harness": "../content/lecons/ch12_l3_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-ech-pref",
+          "role": "Tirer là où f pèse : la variance annulée quand g ∝ f, le g mal choisi qui aggrave — référence principale (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-montecarlo",
+          "role": "L'estimateur pondéré ⟨f/g⟩ et ses barres d'erreur (FR, reformulé)"
+        },
+        {
+          "id": "r.compphysics",
+          "role": "La réduction de variance par échantillonnage préférentiel (EN, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : tirage_g(rng, n) : u = rng.random(n) ; return np.log1p((math.e - 1.0) * u) — log1p((e−1)·u) est l'inverse de G(x) = (eˣ−1)/(e−1) : tirer u uniforme et déformer donne des x qui suivent g.",
+        "Indice 2 : importance_exacte : x = tirage_g(rng, n) ; w = np.exp(x) * (math.e - 1.0) / np.exp(x) — le poids est f/g, PAS f·g ; il vaut e−1 CONSTANT : la variance tombe à ~0.",
+        "Indice 3 : si ton importance_exacte rend 1.854195007637917, tu as OUBLIÉ les poids (moyenne de eˣ sur les tirages g) : la moyenne est biaisée vers (e+1)/2 = 1.8591409142295225 — l'estimateur est ⟨f/g⟩, jamais ⟨f⟩ sous g."
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "Metropolis 1D : marcher vers la loi cible",
+      "theorie_html": "<p>Échantillonner une loi qu'on ne sait pas inverser ? On <strong>MARCHE</strong> : à chaque pas, proposer x' = x + δ·(2u₁ − 1) puis ACCEPTER avec la probabilité du ratio des densités — cible gaussienne N(0, 1) : p(x')/p(x) = exp(−(x'² − x²)/2) — accepté si log_ratio ≥ 0, sinon tirer u₂ &lt; exp(log_ratio). DEUX tirages par pas, TOUJOURS (même si l'acceptation est certaine) : l'ordre du flux est fixé. La chaîne de Markov converge vers la cible : moyenne ≈ 0, σ ≈ 1 (mesuré 1.0059152570110854 à δ = 2).</p><p>Le pas δ règle tout : acceptation 0.9012 (δ = 0.5), 0.63275 (δ = 2), 0.3217 (δ = 5) — petit δ : presque tout accepté mais la marche rampe ; grand δ : tout refusé sauf les bonds chanceux. Et les échantillons sont <strong>CORRÉLÉS</strong> (ρ₁ = np.corrcoef des voisins, après burn de 1000) : 0.9641467485659413 (δ = 0.5 — la chaîne rampe, échantillons jumeaux), 0.6982447004376097 (δ = 2), 0.5784970985144663 (δ = 5) — n échantillons corrélés ne valent pas n tirages indépendants. Le <strong>BURN-IN</strong> : partir de x₀ = 10, c'est commencer LOIN de la bosse — la moyenne des 100 premiers pas vaut 1.1717533242319995 (biaisée) ; après 1000 pas d'échauffement, la moyenne tombe à 0.018738114215771134 : on JETTE le burn-in. La reproductibilité tient : vals[0] == vals[1] au bit (la 2e proposition à graine 42 est refusée), vals[0..3] = (1.09582419, 1.09582419, −0.52746641, 0.51709239) ; graine 7 : acc = 0.6281, moyenne = 0.0031774382933490043 — autre trajectoire, même cible.</p>",
+      "consigne": "Implémentez <code>pas_metropolis(x, delta, rng)</code> — rend (nouveau_x, accepté), DEUX tirages dans l'ordre — <code>marche_metropolis(rng, n, delta, x0=0.0)</code> — rend (valeurs, taux d'acceptation) — et <code>rho1(vals)</code> — np.corrcoef(vals[:-1], vals[1:])[0, 1]. Vérifiez : vals[0] == vals[1] au bit et la reproductibilité array_equal, les acceptations 0.9012/0.63275/0.3217 décroissantes, le burn-in (1.1717533242319995 → 0.018738114215771134), la cible retrouvée (σ ≈ 1), les corrélations ρ₁ décroissantes, et la graine 7 (autre trajectoire, même cible).",
+      "depart": "../content/lecons/ch12_l4_depart.py",
+      "harness": "../content/lecons/ch12_l4_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-markov",
+          "role": "La chaîne de Markov : loi stationnaire, échantillons corrélés, burn-in — référence principale (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-metropolis",
+          "role": "Proposer puis accepter avec le ratio des densités : la recette exacte (FR, reformulé)"
+        },
+        {
+          "id": "r.krauth",
+          "role": "Le Metropolis « à la main » de Werner Krauth : la marche qui converge vers la cible (EN, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : pas_metropolis(x, delta, rng) : prop = x + delta * (2.0 * rng.random() - 1.0) ; log_ratio = -0.5 * (prop*prop - x*x) ; u = rng.random() ; if log_ratio >= 0.0 or u < math.exp(log_ratio): return (prop, True) — sinon return (x, False) : DEUX tirages DANS CET ORDRE, même si le ratio est ≥ 1.",
+        "Indice 2 : marche_metropolis : x = x0 ; vals = np.empty(n) ; acc = 0 ; pour i in range(n) : x, a = pas_metropolis(x, delta, rng) ; acc += a ; vals[i] = x — on enregistre APRÈS décision (valeur répétée si refus).",
+        "Indice 3 : rho1(vals) : np.corrcoef(vals[:-1], vals[1:])[0, 1] — la corrélation des VOISINS ; si ρ₁ ≈ 0.96 (δ petit), tes échantillons sont des jumeaux : n d'entre eux ne valent pas n tirages indépendants."
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "Ising 2D : la transition de phase",
+      "theorie_html": "<p>Le modèle d'Ising : des spins s = ±1 sur un réseau L×L, l'énergie E = −Σ s·s_voisin (les voisins CONTENTS s'alignent), l'aimantation |m| = |Σs|/N² — l'ordre collectif. Le balayage Metropolis : pour CHAQUE site (scan row-major, frontières périodiques via indices modulo), ΔE = 2·s·Σvoisins ∈ {−8, −4, 0, +4, +8} — <strong>recalculé FRAIS sur la grille COURANTE</strong> à chaque site visité (un ΔE précalculé une fois par balayage crée un damier antiferromagnétique stable : piège mesuré, E/spin +1.75 à T = 2) ; ΔE ≤ 0 → flip systématique ; ΔE > 0 → flip si u &lt; exp(−ΔE/T), un tirage SEULEMENT dans ce cas. Les facteurs de Boltzmann se PRÉCALCULENT par température : exp(−4/T) et exp(−8/T) (exp(−4/2) = 0.1353352832366127, exp(−8/2) = 0.01831563888873418, exp(−4/3) = 0.26359713811572677, exp(−8/3) = 0.06948345122280154).</p><p>Le résultat : <strong>LA TRANSITION</strong>. À graine 42, L = 16, 200 balayages, départ froid (tout +1) : T = 1 → |m| = 1.0 exact, E/spin = −2.0 (gelé dans l'état fondamental) ; T = 2 → |m| = 0.96875, E/spin = −1.875 (ferromagnétique) ; T = 3 → |m| = 0.1171875, E/spin = −0.5625 (paramagnétique) ; T = 4 → |m| = 0.0078125 — l'ordre MEURT entre T = 2 et T = 3, autour de la température critique T_c = 2/ln(1+√2) = 2.269185314213022. La physique dépend de la graine (graine 7 à T = 2 : |m| = 0.9453125 — autre trajectoire) mais PAS du verdict (les deux graines donnent |m| &gt; 0.5) ; à 20 balayages seulement : |m| = 0.890625 — l'ordre s'installe VITE sous T_c ; à L = 8 : 0.96875 — les petites tailles restent franches ici.</p>",
+      "consigne": "Implémentez <code>tc()</code> — 2/ln(1+√2) — <code>facteurs_boltzmann(T)</code> — {4: exp(−4/T), 8: exp(−8/T)} — <code>voisinage(st, i, j)</code> — la somme des 4 voisins, indices modulo — <code>pas_ising(st, T, rng)</code> — UN balayage row-major complet, ΔE frais, flip si ΔE ≤ 0 sinon u &lt; facteur[ΔE] — <code>magnetisation(st)</code> — |Σs|/N² — et <code>simule_ising(l, T, rng, sweeps)</code> — départ froid, rend (grille, [mags]). Vérifiez : T_c et facteurs précalculés, le voisinage périodique 4×4, T = 1 gelé (E/spin −2.0), T = 2 ferromagnétique, T = 3/4 paramagnétiques (la transition), et les miroirs (graine 7 / 20 balayages / L = 8).",
+      "depart": "../content/lecons/ch12_l5_depart.py",
+      "harness": "../content/lecons/ch12_l5_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-ising",
+          "role": "Spins ±1, énergie −Σ s·s_voisin, aimantation, frontières périodiques — référence principale (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-transition",
+          "role": "T_c = 2/ln(1+√2) et la magnétisation comme paramètre d'ordre (FR, reformulé)"
+        },
+        {
+          "id": "r.krauth",
+          "role": "Le réseau qui ordonne, site par site, à la main (EN, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : tc() : 2.0 / math.log(1.0 + math.sqrt(2.0)) — la température critique d'Onsager ; facteurs_boltzmann(T) : {4: math.exp(-4.0/T), 8: math.exp(-8.0/T)} — PRÉCALCULÉS une fois : on ne rappelle pas exp à chaque site.",
+        "Indice 2 : pas_ising(st, T, rng) : boucle i de 0 à L−1 puis j de 0 à L−1 ; s = st[i][j] ; som = st[(i−1)%L][j] + st[(i+1)%L][j] + st[i][(j−1)%L] + st[i][(j+1)%L] — RECALCULÉ à chaque site, sur la grille COURANTE (les flips précédents du balayage comptent) ; dE = 2*s*som ; if dE <= 0: st[i][j] = -s ; elif rng.random() < facteurs[dE]: st[i][j] = -s — UN tirage seulement si dE > 0.",
+        "Indice 3 : magnetisation(st) : abs(sum(sum(row) for row in st)) / (l*l) — la VALEUR ABSOLUE : un ferro à +1 et un ferro à −1 sont le même ordre ; simule_ising part de tout +1 (départ froid) et rend (st, mags) avec mags[b] = magnetisation après le balayage b+1."
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Le diagnostic Monte Carlo complet",
+    "theorie_html": "<p>Tout le chapitre tient dans UN appel. <code>diagnostic(graine=42, n_pi=10000, n_int=10000, n_mcmc=20000, delta=2.0, l_ising=16, n_sweeps=200)</code> enchaîne les cinq outils sur UN SEUL flux rng (dans cet ordre : π par rejet → intégrale eˣ → importance exacte → Metropolis → Ising à T = 2.0 puis T = 3.0) et rapporte le TOUT en DIX clés — avec la particularité que les valeurs DIFFÈRENT des leçons isolées : le flux a avancé, c'est le même hasard partagé (documenté, voulu).</p><p>Défaut (graine 42) : pi_rejet = 3.1256 (même consommation que la leçon 1 : le rejet passe EN PREMIER, le flux démarre frais), erreur_pi = 0.015992653589793182 ; integrale = 1.722325370775217 ± sigma_integrale = 0.0049146928956665505 (DIFFÉRENT de la leçon 2 : le flux a déjà mangé 2·n_pi tirages) — |integrale − (e−1)| ≤ 3σ ✓ ; importance = 1.7182818284590449, ecart_importance = 2.220446049250313e-16 — la variance reste ANNULÉE même en chaîne (le poids constant ne dépend pas du flux) ; acceptation = 0.6321 ; mag_froide = 0.859375 (ferro à T = 2), mag_chaude = 0.0546875 (para à T = 3) — le verdict binaire tient ; tc = 2.269185314213022, INVARIANTE à toute graine (c'est une formule, pas un tirage). Les miroirs : graine 7 → pi_rejet 3.1364, acceptation 0.63585, mag_froide 0.9609375, mag_chaude 0.09375, tc IDENTIQUE au bit — le diagnostic change de chiffres mais pas de VERDICTS ; n_pi = 1000 → erreur_pi = 0.061592653589793045 (PLUS GRANDE) ; n_sweeps = 20 → mag_froide = 0.8671875 (l'ordre s'installe vite sous T_c) ; l_ising = 8 → mag_froide 0.90625 mais mag_chaude 0.53125 — à petite taille les fluctuations finies BROUILLENT le verdict binaire (mag_chaude dépasse 0.2) : la physique de la transition est un phénomène de volume.</p>",
+    "consigne": "Recopiez <code>fabrique_generator</code>, <code>estime_pi_rejet</code>, <code>integrale_mc</code>, <code>tirage_g</code>, <code>importance_exacte</code>, <code>pas_metropolis</code>, <code>marche_metropolis</code>, <code>tc</code>, <code>facteurs_boltzmann</code>, <code>simule_ising</code> (leçons 1-5, avec leurs aides pas_ising et magnetisation) ; implémentez <code>diagnostic(...)</code> qui rend le dictionnaire de DIX clés : pi_rejet (π̂ par rejet sur ce flux), erreur_pi (|π̂ − π|), integrale (Î de eˣ), sigma_integrale (σ̂ associé), importance (Î d'importance_exacte), ecart_importance (|importance − (e−1)|), acceptation (taux Metropolis), mag_froide (|m| final à T = 2.0), mag_chaude (|m| final à T = 3.0), tc (INVARIANTE à toute graine). L'ordre de consommation du flux est CONTRACTUEL : π → intégrale → importance → MCMC → Ising 2.0 puis 3.0.",
+    "depart": "../content/lecons/ch12_defi_depart.py",
+    "harness": "../content/lecons/ch12_defi_tests.py",
+    "sources": [
+      {
+        "id": "r.wiki-montecarlo",
+        "role": "L'arc complet : π, intégrales, importance — référence principale (FR, reformulé)"
+      },
+      {
+        "id": "r.wiki-ising",
+        "role": "Le réseau à deux températures, le paramètre d'ordre (FR, reformulé)"
+      },
+      {
+        "id": "r.wiki-metropolis",
+        "role": "Le taux d'acceptation et la chaîne de Markov (FR, reformulé)"
+      }
+    ],
+    "hints": [
+      "Indice 1 : diagnostic(...) : r = np.random.default_rng(graine) puis CET ORDRE : pi = estime_pi_rejet(r, n_pi) ; integrale, sigma = integrale_mc(np.exp, r, n_int) ; imp, _ = importance_exacte(r, n_int) ; _, acc = marche_metropolis(r, n_mcmc, delta) ; _, mf = simule_ising(l_ising, 2.0, r, n_sweeps) ; _, mc = simule_ising(l_ising, 3.0, r, n_sweeps) — le flux est CONSOMMÉ dans cet ordre : toute permutation change les ancres.",
+      "Indice 2 : erreur_pi = abs(pi - math.pi) ; ecart_importance = abs(imp - (math.e - 1.0)) ; mag_froide = mf[-1], mag_chaude = mc[-1] — les DERNIÈRES valeurs de la trace.",
+      "Indice 3 : tc est calculée, pas tirée : d[\"tc\"] == tc() identique au bit à graine 42 comme à graine 7 — l'invariance du défi."
+    ]
+  },
+  "suivant": {
+    "chapitre": 13,
+    "titre": "Haute Performance",
+    "banniere": "Chapitre 12 validé 🎉 — le hasard est entré dans la boîte à outils, REPRODUCTIBLE : l'objet Generator (PCG64, graines figées) rend la même suite à graine égale (array_equal au bit), π par rejet converge en 1/√n (3.12 → 3.14178, barre σ_th = √(π(4−π)/n)), l'intégrale par la moyenne tient dans SA barre ±3σ̂ (eˣ : 1.7132106910860385 ± 0.004907875442449364) et bat le trapèze dès la dimension 100 (10^100 cases impossibles), l'échantillonnage d'importance ANNULE la variance (g = eˣ/(e−1) : σ̂ = 2.4e-18 — mais un g mal choisi aggrave, triangulaire 2x pire que l'uniforme, et oublier les poids biais vers (e+1)/2), la marche de Metropolis converge vers N(0,1) (acceptation réglée par δ, ρ₁ corrélés, burn-in à jeter), et le réseau d'Ising tranche la transition : |m| = 0.96875 à T = 2 contre 0.1171875 à T = 3, T_c = 2/ln(1+√2) = 2.269185314213022 — avec le ΔE recalculé FRAIS à chaque site (le ΔE figé créait un damier antiferromagnétique : piège mesuré). Le diagnostic complet chaîne les cinq outils sur UN flux : les valeurs diffèrent des leçons isolées, les VERDICTS restent, tc ne dépend d'aucune graine. Le labo a fait vivre le réseau en direct : 3 072 spins, curseur de température, trace d'aimantation, et le π par rejet en points. Prochaine étape : le Ch. 13 — Haute Performance."
+  }
+}

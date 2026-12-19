@@ -1,0 +1,82 @@
+{
+  "name": "physim-lab",
+  "version": "1.0.0",
+  "description": "Laboratoire interactif de physique computationnelle et de simulation quantique — 16 chapitres, Python/NumPy réel via Pyodide.",
+  "main": "desktop/main.js",
+  "author": "physim-lab",
+  "homepage": "https://physim-lab.local/",
+  "desktopName": "physim-lab.desktop",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "smoke": "PHYSIM_SMOKE=1 electron . --no-sandbox",
+    "dist:linux": "electron-builder --linux deb",
+    "dist:win": "electron-builder --win portable",
+    "dist": "electron-builder --linux deb --win portable"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "org.physimlab.desktop",
+    "productName": "physim-lab",
+    "copyright": "physim-lab",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "app/**/*",
+      "content/**/*",
+      "vendor/**/*",
+      "desktop/**/*",
+      "build/icon.png",
+      "build/icon.ico",
+      "build/icons/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "linux": {
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "executableName": "physim-lab",
+      "syncDesktopName": true,
+      "category": "Education",
+      "maintainer": "physim-lab <physim-lab@localhost>",
+      "synopsis": "Physique computationnelle et simulation quantique interactives",
+      "description": "physim-lab est un laboratoire interactif de physique computationnelle et de simulation quantique en 16 chapitres : leçons, éditeur Python/NumPy réel (Pyodide), laboratoires de simulation en direct et mini-défis validés automatiquement. Fonctionne hors-ligne.",
+      "icon": "build/icons",
+      "artifactName": "physim-lab_${version}_${arch}.${ext}",
+      "desktop": {
+        "entry": {
+          "Name": "physim-lab",
+          "Comment": "Laboratoire interactif de physique computationnelle et de simulation quantique",
+          "Categories": "Education;Science;Physics;",
+          "StartupWMClass": "physim-lab"
+        }
+      }
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "physim-lab-${version}-windows-${arch}-portable.${ext}"
+    }
+  }
+}

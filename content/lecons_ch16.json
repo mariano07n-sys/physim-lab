@@ -1,0 +1,230 @@
+{
+  "chapitre": 16,
+  "titre": "Capstone et bilan",
+  "labo_type": "banc-essai",
+  "duree_estimee": "≈ 2 h",
+  "objectif": "À la fin du chapitre : refermer la boucle des 15 chapitres par un CAPSTONE, pas par une nouvelle notion. Le bilan (l1) cartographie le parcours — 15 chapitres répartis sur 7 domaines (fondations 4, edo_edp 3, quantique 3, performance 2, physique 1, stochastique 1, projet 1) ; les deux candidats écartés au Ch. 15 sont prolongés et résolus : (B) TEBD (l2) calcule l'entropie d'intrication d'un état à deux qubits par la matrice réduite 2×2 et ses valeurs propres, SANS SVD — S(0) = 0, S(π/4) = ln 2 = 0.6931471805599453 ; (C) EDO raide (l3) compare explicite 1−z, RK4 et implicite 1/(1+z) pour z = λ·dt : à z = 5 les facteurs valent −4.0 / 13.708333333333336 / 0.16666666666666666, seule l'implicite reste stable. La leçon 4 relie deux mesures de la même exigence — l'ordre observé (log₂ du rapport de convergence : 0.978 / 4.030 / 1.020 à λ = 5, dt = 0.01) et la somme compensée de Neumaier contre la somme naïve ([1e16, 1.0, −1e16] : 0.0 naïve, 1.0 compensée, == math.fsum) ; la leçon 5 en tire une BOUSSOLE de décision (6 problèmes → méthode + chapitre). Le mini-défi, rapport(n=10, lam=50, theta=0.4), assemble 5 familles en un dict déterministe — aucun temps, aucun getsizeof n'y est ancré ; seuls compteurs, entiers, résultats bit-exacts et relations structurelles le sont. Convention : AUCUNE graine (déterministe de bout en bout, comme les Ch. 3-11 et 13-16). Aucune nouvelle notion : tout est revu, recopié, assemblé et vérifié ; le prototype s'arrête ici, complet.",
+  "progression_total": 6,
+  "temps_execution_max_s": 4,
+  "suivant": {
+    "chapitre": null,
+    "titre": "Fin du prototype — 16 chapitres",
+    "banniere": "Chapitre 16 validé 🎉 — le capstone est livré : bilan (15 chapitres, 7 domaines, complet), TEBD (S(0.4) = 0.4255547592869223, λ = 0.8483533546735826 / 0.1516466453264173), EDO raide (z = 5 : facteurs −4.0 / 13.708333333333336 / 0.16666666666666666, seule l'implicite stable), audit (somme naïve 0.0 contre Neumaier 1.0, aucun temps ancré) et boussole (raide → implicite, n_corps → barneshut, état quantique grand → mps). Le prototype compte désormais 16 chapitres et 598 tests."
+  },
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "Bilan des 15 chapitres",
+      "theorie_html": "<p>Un parcours ne se résume pas par une liste de titres : il se <strong>CARTographie</strong>. Les quinze chapitres du prototype se répartissent en sept domaines — <strong>fondations</strong> (Ch. 1 à 4 : algèbre linéaire, séries de Taylor, discrétisation et erreurs, calcul vectorisé), <strong>edo_edp</strong> (Ch. 5, 6 et 9 : Euler, RK4, équations aux dérivées partielles), <strong>physique</strong> (Ch. 7 : mécanique classique simulée), <strong>quantique</strong> (Ch. 8, 10 et 11 : bases, Schrödinger 1D, circuits), <strong>stochastique</strong> (Ch. 12 : Monte Carlo), <strong>performance</strong> (Ch. 13 et 14 : haute performance, simulation quantique à grande échelle) et <strong>projet</strong> (Ch. 15 : spécialisation au choix). Les comptes sont 4, 3, 1, 3, 1, 2 et 1 — total 15. La carte n'est pas décorative : elle rend l'<strong>intégrité</strong> vérifiable par un contrat (numéros 1..15 uniques dans l'ordre, domaines valides, total exact). Un bilan honnête ne se contente pas de compter : il classe les domaines par poids (comptes décroissants, puis ordre alphabétique) et expose les chapitres de chaque domaine. C'est le même réflexe que dans tout le cours : transformer une intuition (« le parcours est complet ») en une fonction prédictive qui échoue dès qu'une entrée est fausse.</p>",
+      "consigne": "Implémentez <code>parcours()</code> — les 15 triplets (numéro, titre, domaine) — <code>domaines()</code> — le tuple des 7 domaines — <code>comptes(parcours)</code> — le dict des comptes par domaine — <code>chapitres_du_domaine(parcours, domaine)</code> — numéros triés ([] si inconnu) — <code>classement(parcours)</code> — domaines par compte décroissant puis nom croissant — et <code>integrite(parcours)</code> — le contrat booléen.",
+      "depart": "../content/lecons/ch16_l1_depart.py",
+      "harness": "../content/lecons/ch16_l1_tests.py",
+      "hints": [
+        "Indice 1 : comptes(parcours) : c = {d: 0 for d in DOMAINES} puis c[d] += 1 pour chaque triplet — toujours renvoyer les 7 clés, même à zéro.",
+        "Indice 2 : chapitres_du_domaine : return sorted(num for num, _, d in parcours if d == domaine) — le tri croissant est garanti ; un domaine inconnu donne naturellement [].",
+        "Indice 3 : integrite : [c[0] for c in parcours] == list(range(1, 16)), tous les domaines dans DOMAINES, et sum(comptes(parcours).values()) == 15."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-analyse-num",
+          "role": "L'analyse numérique comme synthèse de méthodes et d'erreurs (FR, reformulé)"
+        },
+        {
+          "id": "r.plos-wilson",
+          "role": "Best Practices for Scientific Computing : organiser et vérifier un projet (EN, reformulé)"
+        },
+        {
+          "id": "r.scilectures",
+          "role": "Conventions de mesure et de validation d'un code scientifique (EN, reformulé)"
+        }
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "TEBD : intrication par valeurs propres",
+      "theorie_html": "<p>Le candidat (B) écarté au Ch. 15 — la chaîne <strong>TEBD</strong> — revient ici dépouillé de sa SVD : à deux qubits, tout se calcule à la main. L'état initial est <code>|+⟩|+⟩ = (|00⟩ + |01⟩ + |10⟩ + |11⟩)/2</code>, quatre amplitudes réelles égales à 0.5. La porte diagonale <code>exp(−i·θ·Z⊗Z/2)</code> multiplie les composantes 00 et 11 par <code>e^(−iθ/2)</code> et 01, 10 par <code>e^(+iθ/2)</code> : avec <code>c = cos θ</code> et <code>s = sin θ</code>, indices 0 et 3 → <code>(re·c + im·s, im·c − re·s)</code>, indices 1 et 2 → <code>(re·c − im·s, im·c + re·s)</code>. La <strong>matrice réduite</strong> du qubit A s'obtient par trace partielle sur B : <code>r00 = |ψ00|² + |ψ01|²</code>, <code>r11 = |ψ10|² + |ψ11|²</code>, <code>re01 = ψ00·conj(ψ10) + ψ01·conj(ψ11)</code> (et sa partie imaginaire). Pour une matrice hermitienne 2×2, pas besoin de bibliothèque : trace T, déterminant D = r00·r11 − |r01|², valeurs propres <code>λ± = (T ± √max(0, T² − 4D))/2</code>. L'<strong>entropie d'intrication</strong> est <code>S = −Σ λᵢ ln λᵢ</code> : nulle à θ = 0 (état produit), maximale à θ = π/4 où λ = (0.5, 0.5) et S = ln 2 = 0.6931471805599453 ; à θ = 0.4, λ = (0.8483533546735827, 0.1516466453264173) et S = 0.4255547592869223. La SVD attendra ; la physique, non.</p>",
+      "consigne": "Implémentez <code>etat_plus()</code> — (re, im) de |+⟩|+⟩ — <code>appliquer_zz(re, im, theta)</code> — la porte diagonale exp(−i·θ·Z⊗Z/2) — <code>rho_a(re, im)</code> — la matrice réduite 2×2 {r00, r11, re01, im01} — <code>eigenvalues_rho(rho)</code> — (λ₁, λ₂) par la formule quadratique — et <code>entropie_tebd(theta)</code> — S = −Σ λᵢ ln λᵢ.",
+      "depart": "../content/lecons/ch16_l2_depart.py",
+      "harness": "../content/lecons/ch16_l2_tests.py",
+      "hints": [
+        "Indice 1 : appliquer_zz : pour i in (0, 3) : nre = re*c + im*s, nim = im*c − re*s ; pour i in (1, 2) : nre = re*c − im*s, nim = im*c + re*s — à θ = 0, cos = 1 et sin = 0, l'identité est exacte.",
+        "Indice 2 : rho_a : r00 = |ψ00|² + |ψ01|², r11 = |ψ10|² + |ψ11|² ; re01 = re0·re2 + im0·im2 + re1·re3 + im1·im3 ; im01 = im0·re2 − re0·im2 + im1·re3 − re1·im3.",
+        "Indice 3 : eigenvalues_rho : T = r00 + r11 ; D = r00·r11 − (re01² + im01²) ; λ± = 0.5·(T ± math.sqrt(max(0.0, T·T − 4·D))). Entropie : itérer sur (λ₁, λ₂), ignorer λ ≤ 0, retrancher λ·math.log(λ) — logarithme NÉPÉRIEN."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-intrication",
+          "role": "L'intrication quantique et la trace partielle (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-entropie-intric",
+          "role": "Entropy of entanglement : S = −Tr(ρ_A ln ρ_A) (EN, reformulé)"
+        },
+        {
+          "id": "r.arxiv-vidal",
+          "role": "Vidal, Efficient simulation of one-dimensional quantum many-body systems (TEBD) (EN, cité)"
+        },
+        {
+          "id": "r.arxiv-schollwock",
+          "role": "Schollwöck, MPS et réseaux de tenseurs (EN, cité)"
+        },
+        {
+          "id": "r.wiki-svd",
+          "role": "Décomposition en valeurs singulières : ce que le capstone évite à deux qubits (FR, reformulé)"
+        }
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "EDO raide : explicite contre implicite",
+      "theorie_html": "<p>Le candidat (C) — l'intégrateur pour <strong>EDO raide</strong> — se juge sur l'équation test <code>y' = −λy</code>, <code>y(0) = 1</code>, dont la solution exacte est <code>e^(−λt)</code>. Un pas de temps <code>dt</code> multiplie l'amplitude par un <strong>facteur d'amplification</strong> <code>R(z)</code> où <code>z = λ·dt</code> : la méthode d'Euler explicite donne <code>R = 1 − z</code> ; RK4 donne le polynôme <code>1 − z + z²/2 − z³/6 + z⁴/24</code> ; la méthode implicite (Euler rétrograde) donne <code>R = 1/(1 + z)</code>. Après n pas, <code>y_n = R(λ·dt)^n</code>. La <strong>stabilité</strong> exige <code>|R(z)| ≤ 1</code> — le bord est inclus : à z = 2.0, l'explicite vaut −1.0, stable pile, tandis qu'à z = 2.0001 il explose. Sur l'axe réel, la frontière est 2.0 pour l'explicite, <code>Z_RK4 = 2.785293563405282</code> pour RK4 (R ≈ 0.9999999999999996) et aucune pour l'implicite, inconditionnellement stable. À z = 5 (λ = 50, dt = 0.1, n = 10), les facteurs valent −4.0, 13.708333333333336 et 0.16666666666666666 : les deux méthodes explicites divergent (y = 1048576.0 et 234340073814.263), seule l'implicite approche <code>e^(−50) ≈ 1.93e−22</code> (y = 1.6538171687920194e−08). Le prix : le coût par pas, compté en opérations élémentaires — n, 4n et 2n.</p>",
+      "consigne": "Implémentez <code>facteur(methode, z)</code> — R(z) pour \"explicite\", \"rk4\" et \"implicite\" (sinon ValueError) — <code>stable(methode, z)</code> — |R(z)| ≤ 1.0 bord inclus — <code>integrer(lam, dt, n, methode)</code> — y_n = R(λ·dt)^n par multiplications successives — <code>cout(methode, n)</code> — n / 4n / 2n — et <code>erreur(lam, dt, n, methode)</code> — |y_n − exp(−λ·dt·n)|.",
+      "depart": "../content/lecons/ch16_l3_depart.py",
+      "harness": "../content/lecons/ch16_l3_tests.py",
+      "hints": [
+        "Indice 1 : facteur : \"explicite\" → 1.0 - z ; \"rk4\" → z2 = z*z puis 1.0 - z + z2/2.0 - z2*z/6.0 + z2*z2/24.0 (les puissances par multiplications) ; \"implicite\" → 1.0 / (1.0 + z).",
+        "Indice 2 : stable : abs(facteur(methode, z)) <= 1.0 — comparer avec <= et non < (à z = 2.0, l'explicite vaut exactement −1.0).",
+        "Indice 3 : integrer : f = facteur(methode, lam * dt) ; y = 1.0 ; boucle n fois y *= f — pas de pow, l'ordre des multiplications est celui des tests. cout : dict {\"explicite\": n, \"rk4\": 4*n, \"implicite\": 2*n}[methode]."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-stiff",
+          "role": "Stiff equation : raideur et stabilité des schémas (EN, reformulé)"
+        },
+        {
+          "id": "r.wiki-raide-fr",
+          "role": "Équation différentielle raide (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-rk4",
+          "role": "Runge-Kutta 4 et son domaine de stabilité (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-cn",
+          "role": "Méthode de Crank-Nicolson, méthode implicite d'ordre 2 (FR, reformulé)"
+        },
+        {
+          "id": "r.scipy-ivp",
+          "role": "SciPy — solve_ivp et les solveurs raides implicites (EN, docs)"
+        },
+        {
+          "id": "r.py-math",
+          "role": "Python — module math : exp, log, sqrt (EN, docs)"
+        }
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "Ordre observé et somme compensée",
+      "theorie_html": "<p>Deux mesures, une même exigence : ne pas croire ce que l'on calcule. D'abord l'<strong>ordre de convergence observé</strong>. On divise le pas par deux en doublant le nombre de pas pour garder le même temps final T = dt·n, puis on forme le rapport <code>e(dt, n) / e(dt/2, 2n)</code> ; l'ordre observé est son <code>log₂</code>. Sur <code>y' = −λy</code>, on retrouve la théorie : à λ = 5, dt = 0.01, n = 100, l'explicite (ordre 1) donne 0.9781444170631268, RK4 (ordre 4) 4.030082813259511, l'implicite (ordre 1) 1.0202584641780166. À pas plus gros (λ = 5, dt = 0.1, n = 10), les préfacteurs s'en mêlent : 0.6918114872843903, 4.305593472307281 et 1.1460723969436792 — l'ordre est une tendance asymptotique, pas une identité. Ensuite l'<strong>addition flottante</strong> : la somme naïve gauche-droite de <code>[1e16, 1.0, −1e16]</code> avale le 1 et rend 0.0 ; la <strong>somme compensée de Neumaier</strong> accumule l'erreur de chaque addition dans un second registre et rend 1.0, exactement comme <code>math.fsum</code>. Même constat avec <code>[1e100, 1.0, 1.0, −1e100]</code> (0.0 contre 2.0) et <code>[0.1]×10</code> (0.9999999999999999 contre 1.0).</p>",
+      "consigne": "Implémentez <code>ratio_convergence(lam, dt, n, methode)</code> — e(dt, n)/e(dt/2, 2n) — <code>ordre_observe(lam, dt, n, methode)</code> — log₂ du rapport — <code>somme_naive(xs)</code> — accumulation séquentielle — et <code>somme_neumaier(xs)</code> — accumulateur s + compensation c, résultat s + c.",
+      "depart": "../content/lecons/ch16_l4_depart.py",
+      "harness": "../content/lecons/ch16_l4_tests.py",
+      "hints": [
+        "Indice 1 : ratio_convergence : e1 = erreur(lam, dt, n, methode) ; e2 = erreur(lam, dt / 2.0, 2 * n, methode) ; return e1 / e2 — le MÊME temps final des deux côtés.",
+        "Indice 2 : ordre_observe : return math.log2(ratio_convergence(lam, dt, n, methode)) — logarithme de base 2. Pour RK4 on attend ≈ 4, pour les explicites ≈ 1.",
+        "Indice 3 : somme_neumaier : t = s + x ; si abs(s) >= abs(x) : c += (s - t) + x ; sinon : c += (x - t) + s ; s = t ; return s + c — la compensation doit être ajoutée UNE fois à la fin."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-kahan",
+          "role": "Kahan summation algorithm et variante de Neumaier (EN, reformulé)"
+        },
+        {
+          "id": "r.py-float",
+          "role": "Python — nombres flottants : précision et limites IEEE 754 (EN, docs)"
+        },
+        {
+          "id": "r.py-math",
+          "role": "Python — math.fsum et l'addition exactement arrondie (EN, docs)"
+        },
+        {
+          "id": "r.wiki-virgule-flottante",
+          "role": "Virgule flottante : mantisse, exposant, arrondi (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-arrondi",
+          "role": "Erreur d'arrondi et absorption des petits termes (FR, reformulé)"
+        },
+        {
+          "id": "r.scilectures",
+          "role": "Conventions de mesure d'erreur et de convergence (EN, reformulé)"
+        }
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "Choisir la méthode : le guide de décision",
+      "theorie_html": "<p>Un cours de calcul scientifique ne se termine pas par des formules : il se termine par une <strong>boussole</strong>. Pour un problème raide <code>y' = −λy</code> sur [0, T], chaque méthode explicite impose un nombre minimal de pas stables : <code>ceil(λ·T / z_limite)</code>, avec <code>z_limite = 2.0</code> pour l'explicite et <code>Z_RK4 = 2.785293563405282</code> pour RK4 ; l'implicite, inconditionnellement stable, n'en exige qu'un seul. Le coût stable multiplie ce nombre par le coût par pas (1, 4 ou 2 opérations élémentaires). À λ = 50, T = 1 : 25 / 18 / 1 pas, soit 25 / 72 / 2 opérations — l'implicite n'est pas seulement stable, il est près de trente fois moins coûteux. À λ = 100, T = 2, le rapport devient 100 / 288 / 2. La leçon rassemble enfin les six réflexes du parcours dans un <code>GUIDE</code> : raide → implicite (Ch. 16), N corps → Barnes-Hut (Ch. 15), état quantique grand → MPS (Ch. 14), EDP → différences finies (Ch. 9), stochastique → Monte Carlo (Ch. 12), intégrale lisse → RK4 (Ch. 6). Chaque entrée porte la méthode ET le chapitre qui l'a construite : la boussole est aussi un index du cours.</p>",
+      "consigne": "Implémentez <code>z_limite(methode)</code> — 2.0 / Z_RK4 / None (ValueError sinon) — <code>pas_min(methode, lam, T)</code> — max(1, ceil(λ·T / z_limite)) ou 1 si inconditionnel — <code>cout_stable(methode, lam, T)</code> — pas_min × coût par pas — <code>guide()</code> — le dict des 6 problèmes — et <code>choisir(probleme)</code> — copie du conseil, KeyError si inconnu.",
+      "depart": "../content/lecons/ch16_l5_depart.py",
+      "harness": "../content/lecons/ch16_l5_tests.py",
+      "hints": [
+        "Indice 1 : z_limite : \"explicite\" → 2.0 ; \"rk4\" → Z_RK4 (la constante 2.785293563405282) ; \"implicite\" → None ; sinon raise ValueError(methode).",
+        "Indice 2 : pas_min : zl = z_limite(methode) ; si zl is None : return 1 ; sinon return max(1, int(math.ceil(lam * T / zl))) — à λ = 2, T = 1 le rapport vaut 1.0 pile, max(1, 1) = 1.",
+        "Indice 3 : choisir : g = guide() ; si probleme not in g : raise KeyError(probleme) ; return dict(g[probleme]) — renvoyer une COPIE pour que l'appelant ne corrompe pas le guide."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-stabilite-num",
+          "role": "Stabilité numérique : rayon spectral et domaines de stabilité (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-analyse-num",
+          "role": "Analyse numérique : panorama des familles de méthodes (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-stiff",
+          "role": "Stiff equation : pourquoi les méthodes explicites plafonnent (EN, reformulé)"
+        },
+        {
+          "id": "r.plos-wilson",
+          "role": "Best Practices : choisir l'outil adapté au problème (EN, reformulé)"
+        },
+        {
+          "id": "r.scipy-ivp",
+          "role": "SciPy — solve_ivp : sélection automatique des solveurs raides (EN, docs)"
+        },
+        {
+          "id": "r.wiki-barneshut",
+          "role": "Barnes-Hut : la hiérarchie spatiale pour les N corps (EN, reformulé)"
+        }
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Le rapport final du capstone",
+    "theorie_html": "<p>Le capstone ne produit pas une nouvelle simulation : il produit un <strong>RAPPORT</strong>. <code>rapport(n=10, lam=50, theta=0.4)</code> rend un dictionnaire à CINQ familles, entièrement déterministe. 'bilan' : 15 chapitres, 7 domaines, complet True. 'tebd' : l'entropie d'intrication et les deux valeurs propres de la matrice réduite à θ = 0.4 — S = 0.4255547592869223, λ = (0.8483533546735826, 0.1516466453264173). 'raide' : z = λ/n = 5.0, les trois facteurs R(z) (−4.0, 13.708333333333336, 0.16666666666666666), les trois verdicts de stabilité (False, False, True) et les trois suites y_n (1048576.0, 234340073814.263, 1.6538171687920194e−08). 'audit' : la somme naïve 0.0 contre la somme compensée 1.0 sur [1e16, 1.0, −1e16], <code>temps_ancres: False</code>, <code>statut_ops: \"exact\"</code> et <code>statut_chrono: \"vivant\"</code> — l'honnêteté des mesures des Ch. 13-15 inscrite dans le rapport. 'guide' : raide → implicite, n_corps → barneshut, état quantique grand → mps. Les miroirs vérifient que le rapport suit ses curseurs : θ = π/4 → S = ln 2 et λ = (0.5, 0.5) ; θ = 0 → S = 0 ; n = 20 → z = 2.5 (RK4 stable) ; λ = 100 → z = 10.0.</p>",
+    "consigne": "Recopiez les briques des leçons 1-5 (<code>parcours</code>, <code>domaines</code>, <code>comptes</code>, <code>chapitres_du_domaine</code>, <code>classement</code>, <code>integrite</code>, <code>etat_plus</code>, <code>appliquer_zz</code>, <code>rho_a</code>, <code>eigenvalues_rho</code>, <code>entropie_tebd</code>, <code>facteur</code>, <code>stable</code>, <code>integrer</code>, <code>cout</code>, <code>erreur</code>, <code>somme_naive</code>, <code>somme_neumaier</code>, <code>z_limite</code>, <code>pas_min</code>, <code>cout_stable</code>, <code>guide</code>, <code>choisir</code>) et implémentez <code>rapport(n=10, lam=50, theta=0.4)</code> rendant le dict à 5 clés : bilan, tebd, raide, audit, guide.",
+    "depart": "../content/lecons/ch16_defi_depart.py",
+    "harness": "../content/lecons/ch16_defi_tests.py",
+    "hints": [
+      "Indice 1 : dans rapport, dt = 1.0 / n puis z = lam * dt (même ordre de calcul que integrer) ; réutilisez facteur, stable et integrer — ne recalculez pas les formules à la main.",
+      "Indice 2 : 'tebd' : appliquez appliquer_zz à etat_plus() avec theta, formez rho_a, tirez l1, l2 = eigenvalues_rho(rho) et s = entropie_tebd(theta) — lambda_max = l1, lambda_min = l2.",
+      "Indice 3 : 'audit' : somme_naive([1e16, 1.0, -1e16]) donne 0.0 et somme_neumaier(...) donne 1.0 ; temps_ancres = False, statut_ops = \"exact\", statut_chrono = \"vivant\" ; 'guide' : choisir(\"raide\")[\"methode\"], choisir(\"n_corps\")[\"methode\"], choisir(\"etat_quantique_grand\")[\"methode\"]."
+    ],
+    "sources": [
+      {
+        "id": "r.wiki-analyse-num",
+        "role": "Analyse numérique : synthèse des méthodes et de leurs erreurs (FR, reformulé)"
+      },
+      {
+        "id": "r.plos-wilson",
+        "role": "Best Practices for Scientific Computing : validation et reproductibilité (EN, reformulé)"
+      },
+      {
+        "id": "r.scilectures",
+        "role": "Conventions de mesure honnête : temps vivants, compteurs exacts (EN, reformulé)"
+      },
+      {
+        "id": "r.wiki-stiff",
+        "role": "Stiff equation : le verdict explicite / implicite (EN, reformulé)"
+      },
+      {
+        "id": "r.wiki-entropie-intric",
+        "role": "Entropy of entanglement : l'intrication par les valeurs propres (EN, reformulé)"
+      }
+    ]
+  }
+}

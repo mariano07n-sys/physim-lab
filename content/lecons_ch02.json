@@ -1,0 +1,124 @@
+{
+  "chapitre": 2,
+  "titre": "Calcul différentiel et séries de Taylor",
+  "objectif": "À la fin du chapitre : construire à la main le polynôme de Taylor/Maclaurin d'une fonction usuelle, borner le reste de Lagrange, comprendre le dilemme troncature/arrondi des différences finies — le socle de toute méthode numérique.",
+  "duree_estimee": "≈ 2 h 15",
+  "progression_total": 6,
+  "temps_execution_max_s": 12,
+  "labo_type": "erreur-ordre",
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "La dérivée : une machine à prédire par petits pas",
+      "theorie_html": "<p>La dérivée est une limite : $$f'(x) = \\lim_{h\\to 0}\\; \\frac{f(x+h) - f(x-h)}{2h}.$$</p><p>Le schéma <strong>centré</strong> gagne le cœur des méthodes numériques : son erreur de troncature est <strong>O(h²)</strong> — diviser $h$ par 10 réduit l'erreur d'un facteur ~100.</p><p>En pratique, $h$ est un petit nombre fini ($10^{-3}$, $10^{-6}$…) : le code <em>simule</em> une dérivée, il ne la calcule pas. Exemple : $f(x) = \\cos x$ en $x = \\pi/2$ → $f'(x) = -1$.</p>",
+      "consigne": "Implémentez <code>derivee_num(f, x, h)</code> — le schéma <strong>centré</strong>. Vérifiez sur cos et exp, puis lisez l'ordre 2 dans les nombres (test 5).",
+      "depart": "../content/lecons/ch2_l1_depart.py",
+      "harness": "../content/lecons/ch2_l1_tests.py",
+      "sources": [
+        {"id": "r.mit-1801sc", "role": "Fiches dérivées avec solutions"},
+        {"id": "r.3b1b-calc", "role": "Intuition « dérivée = variation »"},
+        {"id": "r.scilectures", "role": "Différences finies en pratique"}
+      ],
+      "hints": [
+        "Indice 1 : le schéma centré évalue f DEUX fois : en x+h et en x−h.",
+        "Indice 2 : divise par 2h, pas par h — le facteur 2 vient de la largeur totale de l'intervalle centré.",
+        "Indice 3 : return (f(x + h) - f(x - h)) / (2.0 * h)"
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "Développement de Taylor : la recette locale",
+      "theorie_html": "<p>Si $f$ est infinitivement dérivable, tout se prédit autour de $a=0$ :</p><p>$$f(x) \\approx f(0) + f'(0)\\,x + \\frac{f''(0)}{2!}\\,x^2 + \\cdots + \\frac{f^{(n)}(0)}{n!}\\,x^n.$$</p><p>Pour exp : tous les coefficients valent $1/k!$ — l'expansion est $e^x = \\sum_k x^k/k!$. Pour sin : les termes impairs seulement, signes alternés :</p><p>$$\\sin x = x - \\frac{x^3}{3!} + \\frac{x^5}{5!} - \\cdots$$</p><p>Ce polynôme est une <strong>approximation locale</strong> : au centre il est parfait, loin il dérive — la leçon 3 quantifie cette dérive.</p>",
+      "consigne": "Implémentez <code>taylor_exp(x, n)</code> et <code>taylor_sin(x, n)</code> avec les coefficients <em>exacts</em> (k!) et des signes alternés pour sin. Acceptez les tableaux NumPy.",
+      "depart": "../content/lecons/ch2_l2_depart.py",
+      "harness": "../content/lecons/ch2_l2_tests.py",
+      "sources": [
+        {"id": "r.3b1b-taylor", "role": "Construction géométrique du polynôme (vidéo)"},
+        {"id": "r.mit-1801", "role": "Cours de référence Taylor/Maclaurin"},
+        {"id": "r.mit-1801sc", "role": "Exercices guidés avec solutions"}
+      ],
+      "hints": [
+        "Indice 1 : chaque terme se cumule dans une variable s — s += x**k / factorial(k), avec from math import factorial (np.math n'existe plus dans NumPy récent).",
+        "Indice 2 : pour sin, les k pairs ne contribuent pas : n'utilise que 2j+1.",
+        "Indice 3 : pour accepter un tableau, commence s = np.zeros_like(x, dtype=float) + 1.0."
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "Le reste de Lagrange : la promesse du pire cas",
+      "theorie_html": "<p>Le reste exact vaut $$R_n(x) = \\frac{f^{(n+1)}(\\xi)}{(n+1)!}\\,x^{n+1}$$ pour un $\\xi$ quelque part entre $0$ et $x$ (théorème de Taylor, reste de Lagrange).</p><p>On ne connaît pas $\\xi$ — mais on peut <strong>majorer</strong> $|f^{(n+1)}|$ : pour exp, $f^{(n+1)} = e^{\\xi}$, d'où la borne</p><p>$$B_n(x) = \\max(1,\\, e^x)\\,\\frac{|x|^{n+1}}{(n+1)!}.$$</p><p>Le facteur $(n+1)!$ est le moteur de la convergence : chaque ordre ajouté fait chuter la borne d'un facteur $(n+1)$ au moins — le régime « factorial ».</p>",
+      "consigne": "Implémentez <code>borne_reste_exp(x, n)</code>, puis vérifiez que l'erreur réelle reste <strong>inférieure ou égale</strong> à la borne sur des tirages aléatoires (graine fixée).",
+      "depart": "../content/lecons/ch2_l3_depart.py",
+      "harness": "../content/lecons/ch2_l3_tests.py",
+      "sources": [
+        {"id": "r.mit-1801", "role": "Reste de Taylor (Lagrange)"},
+        {"id": "r.mit-1801sc", "role": "Exercices sur les bornes du reste"},
+        {"id": "r.sympy", "role": "Oracle analytique possible (série exacte)"}
+      ],
+      "hints": [
+        "Indice 1 : majorant pour exp entre 0 et x : e^max(0,x) = max(1, e^x).",
+        "Indice 2 : la puissance est |x|^(n+1) — pas x^(n+1) (x peut être négatif).",
+        "Indice 3 : factoriel : (n+1)! — attention, la dérivée est d'ordre n+1, pas n."
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "Troncature contre arrondi : le piège du h trop petit",
+      "theorie_html": "<p>L'erreur d'une différence finie est la somme de deux acteurs cachés :</p><ul><li><strong>Troncature</strong> (mathématique) : décroît avec $h$ — O(h²) pour le centré ;</li><li><strong>Arrondi</strong> (machine) : $f(x+h) - f(x-h)$ est une soustraction de nombres presque égaux ; l'erreur relative $\\varepsilon_{\\text{machine}} \\approx 2.2\\times10^{-16}$ se divise par $h$ — <strong>croît</strong> quand $h$ chute.</li></ul><p>→ L'erreur totale est un <strong>U</strong> : la vallée est vers $h \\approx 10^{-4}..10^{-8}$ ; à $h = 10^{-14}$, c'est une catastrophe (soustraction catastrophique). Prendre $h$ « aussi petit que possible » est l'erreur de débutant classique — promesse de la même leçon pour toutes les méthodes de simulation (charnière avec le Ch. 3).</p>",
+      "consigne": "Implémentez <code>erreur_totale(f, f_exact, x, h)</code> (dérivée centrée de la leçon 1). Faites le tour des échelles de h et observez le U dans la console.",
+      "depart": "../content/lecons/ch2_l4_depart.py",
+      "harness": "../content/lecons/ch2_l4_tests.py",
+      "sources": [
+        {"id": "r.py-float", "role": "Arrondi machine IEEE-754 (doc Python)"},
+        {"id": "r.scilectures", "role": "Erreurs numériques en pratique"},
+        {"id": "r.mit-1801sc", "role": "Différences finies (fiches)"}
+      ],
+      "hints": [
+        "Indice 1 : réutilise ton derivee_num de la leçon 1 (centré).",
+        "Indice 2 : f_exact est passée en argument — pour exp, sa dérivée exacte est elle-même.",
+        "Indice 3 : la fonction ne fait QU'UNE chose : abs(derivee_num(f, x, h) - f_exact(x))."
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "Vectoriser l'erreur par ordre",
+      "theorie_html": "<p>Pour nourrir la vue live (courbe erreur-max vs ordre), on veut une <strong>matrice</strong> d'erreurs, pas une boucle sur les points.</p><p>Idée NumPy : accumuler les puissances successives $x^k/k!$ en <strong>colonnes</strong> grâce à la diffusion (<code>np.newaxis</code>) et au cumul <code>np.cumsum</code> sur un axe. Une boucle <code>for</code> sur les $n$ est tolérée (elle est de longueur $n_{max}$, pas sur les $N$ points) — pas sur les $N$ centres.</p><p>C'est la charnière directe avec le Chapitre 4 (vectorisation).</p>",
+      "consigne": "Implémentez <code>erreurs_par_ordre_exp(xs, n_max)</code> — tableau (n_max+1, len(xs)) des erreurs, <strong>vectorisé</strong> : diffusion pour construire les termes, np.cumsum pour les partiels.",
+      "depart": "../content/lecons/ch2_l5_depart.py",
+      "harness": "../content/lecons/ch2_l5_tests.py",
+      "sources": [
+        {"id": "r.scilectures", "role": "Vectorisation NumPy en pratique"},
+        {"id": "r.pdsh", "role": "Diffusion (broadcasting) et calcul vectorisé"},
+        {"id": "r.mit-1801sc", "role": "Séries : contexte théorique"}
+      ],
+      "hints": [
+        "Indice 1 : les termes se fabriquent en colonnes : terms = xs[None, :] ** ks[:, None] / fact(ks)[:, None], puis P = np.cumsum(terms, axis=0).",
+        "Indice 2 : fabrique les k exposants en vecteur : ks = np.arange(n_max + 1).",
+        "Indice 3 : retourne np.abs(P - np.exp(xs)[None, :]) — les ordres le long de l'axe 0."
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Mini-défi : Le meilleur compromis",
+    "theorie_html": "<p>Sur la grille <code>xs = np.linspace(-3.0, 3.0, 61)</code> et pour $f = \\cos$ (Maclaurin), on définit, pour chaque ordre $n \\in 0..40$, l'erreur max :</p><p>$$E(n) = \\max_x |\\cos x - P_n(x)|.$$</p><p>Ta mission :</p><ol><li>Construire la matrice des erreurs (leçon 5, adaptée à cos : termes <strong>pairs</strong> seulement, signes alternés) ;</li><li>Trouver <code>n_min</code> = premier ordre tel que $E(n) < 10^{-4}$ ;</li><li>Trouver <code>n_etoile</code> = ordre où $E(n)$ est minimale (plancher machine) ;</li><li>Remplir le dictionnaire <code>meilleur</code> exigé dans le fichier.</li></ol>",
+    "consigne": "Écris ton script de zéro (réutilise tes fonctions des leçons 5 et 1 en les recopiant), exécute, puis « Vérifier ». Ce défi débloque le chapitre 3.",
+    "depart": "../content/lecons/ch2_defi_depart.py",
+    "harness": "../content/lecons/ch2_defi_tests.py",
+    "sources": [
+      {"id": "r.mit-1801sc", "role": "Type de tâche : approximation optimale (énoncé original)"},
+      {"id": "r.3b1b-taylor", "role": "Série de Taylor en action"},
+      {"id": "r.numpy-linalg", "role": "Outils vectorisés NumPy"}
+    ],
+    "hints": [
+      "Indice 1 : pour cos, les termes impairs sont nuls — évalue seulement 2j (j = 0..20).",
+      "Indice 2 : n_min = np.argmax(E < 1e-4) sur les ordres triés 0..40 (première position vraie).",
+      "Indice 3 : n_etoile = int(np.argmin(E)) — le plancher machine se voit sur la courbe du labo."
+    ]
+  },
+  "suivant": {
+    "chapitre": 3,
+    "titre": "Discrétisation et erreurs numériques",
+    "banniere": "Chapitre 2 validé 🎉 — le Chapitre 3 « Discrétisation et erreurs numériques » est débloqué : ordres observés, reste de Taylor et compromis troncature/arrondi en poche. Tu vas maintenant discrétiser de vrais problèmes."
+  }
+}

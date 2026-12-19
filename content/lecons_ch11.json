@@ -1,0 +1,178 @@
+{
+  "chapitre": 11,
+  "titre": "Circuits quantiques",
+  "objectif": "À la fin du chapitre : commander le quantique DISCREET — plus de grille ni de pas de temps : un état est un VECTEUR de dimension 2ⁿ, une porte est une MATRICE UNITAIRE, un circuit est une SÉQUENCE de portes posées sur des fils. Côté qubit : |0⟩ = (1, 0), |1⟩ = (0, 1), norme √(|α|² + |β|²) = 1 — la normalisation de (3, 4) (norme 5.0, Pythagore au bit) donne (0.6, 0.8) à 1e-12 près (PRÉCISION MESURÉE : la division COMPLEXE de NumPy rend 0.6000000000000001 — un ulp — la division réelle 0.6 exact) de norme PILE 1.0 dans les deux cas (0.36 + 0.6400000000000001 = 1.0000000000000002 → sqrt = 1.0), et le contre-exemple M = [[1,1],[1,1]] gonfle la norme à 1.4142135623730951 = √2 : une matrice non unitaire crée ou détruit de la probabilité, elle ne peut pas être une porte. Côté portes : X = [[0,1],[1,0]] renverse (X|0⟩ = |1⟩ au bit, X@X = I au bit), Z = diag(1, −1) est une PHASE (Z|1⟩ = −|1⟩ au signe exact, Z@Z = I), H = [[s, s], [s, −s]] avec la CONVENTION du chapitre s = np.sqrt(0.5) = 0.7071067811865476 calculée par RACINE CARRÉE — PAS 1/np.sqrt(2) = 0.7071067811865475 (1 ULP d'écart : 1/√2 ≠ √(1/2) en float64, piège mesuré, convention unique des références ET du noyau du labo) — fabrique la superposition équilibrée H|0⟩ = (s, s) = |+⟩ de norme PILE 1.0 (sqrt(1.0000000000000002) = 1.0), H@H = diag(1.0000000000000002) : max|H@H − I| = 2.220446049250313e-16 (la Hadamard n'est PAS involutive au bit : 1 ulp, l'identité tient à 1e-12 près), H@X@H == Z à 2.220446049250313e-16 près. Côté mesure : la règle de Born P(k) = |amp_k|² = re² + im² — la partie IMAGINAIRE pèse autant que la réelle (P(|+⟩) = 0.5000000000000001 exact, l'état (0.6, 0.8i) donne P = (0.36, 0.6400000000000001) dont la somme tombe PILE sur 1.0) ; la phase est INVISIBLE à la mesure directe (Z|+⟩ et S|+⟩ = (s, i·s) : probs inchangées au bit) mais se voit par INTERFÉRENCE : HZH|0⟩ = (0, 1.0000000000000002) → P(1) = 1.0000000000000004 (dépasse 1 d'un ulp, documenté). Côté deux qubits : np.kron, |ab⟩ = e_{2a+b} (q0 = bit FORT — la convention d'index se teste), (H⊗I)|00⟩ = (s, 0, s, 0) contre (I⊗H)|00⟩ = (s, s, 0, 0) : DIFFÉRENTES ; l'uniforme (H⊗H)|00⟩ : amplitudes 0.5000000000000001 ×4, probs 0.2500000000000001 ×4, marginales 0.5000000000000002, norme 1.0000000000000002 (scaling BLAS : la MÊME formule sqrt(somme) des deux côtés du pont). Côté CNOT : permutation exacte (CNOT01 échange e₂ ↔ e₃, CNOT10 échange e₁ ↔ e₃, CNOT@CNOT = I au bit), l'état de Bell Φ⁺ = (s, 0, 0, s) de norme PILE 1.0, la CONCURRENCE 2|c00·c11 − c01·c10| = 1.0000000000000002 pour Φ⁺ et Ψ⁺ = (0, s, s, 0), 0.0 PILE pour le produit — LE piège du chapitre : les marginales ne disent RIEN (Φ⁺ et l'uniforme ont toutes deux ~50/50 : 0.5000000000000001/0.5000000000000002), ce sont les CORRÉLATIONS P(00)+P(11) = 1.0000000000000002 (Bell toujours d'accord) contre 0.5000000000000002 (uniforme indépendant) qui tranchent. Le mini-défi diagnostic_circuit(ops) rapporte le TOUT en DIX clés : l'état re/im, la norme, les probs, les marginales, la concurrence + verdict intriqué/séparable, l'UNITARITÉ prouvée par colonnes (max|UU† − I| = 2.220446049250313e-16 ≤ 1e-12), le RETOUR (circuit inversé, S† = diag(1, −i), le reste auto-adjoint : 2.220446049250313e-16), l'écart à Bell (0.0 EXACT pour le défaut) et le nombre de portes — avec les miroirs qui tranchent (C:1>0 INOPÉRANT sur H|0⟩⊗|0⟩ : contrôle q1 = 0). Le labo « Circuit quantique en direct » est un ÉDITEUR : deux fils, boutons X/Z/H/S/Y ×2 + CNOT 0→1 / 1→0 + retirer/vider + 4 préréglages, canvas (boîtes posées sur les fils, CNOT ●+⊕+ligne verticale) puis HISTOGRAMME des quatre probabilités à échelle fixée [0, 1.05] — DÉTERMINISTE : les probabilités de Born, JAMAIS un tirage, aucune graine, aucune boucle rAF.",
+  "duree_estimee": "≈ 2 h 30",
+  "progression_total": 6,
+  "temps_execution_max_s": 2,
+  "labo_type": "circuit",
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "Le qubit : un vecteur de norme 1",
+      "theorie_html": "<p>Un qubit est un vecteur <strong>COMPLEXE de norme 1</strong> : α|0⟩ + β|1⟩ avec |0⟩ = (1, 0), |1⟩ = (0, 1), et ‖ψ‖ = √(|α|² + |β|²) = 1 — le « il y a UNE information quelque part » du quantique. La normalisation se fait par DIVISION par la norme : (3, 4) a une norme 5.0 (Pythagore 3-4-5 au bit), divisé par 5.0 → (0.6, 0.8), norme 1.0 PILE — précision mesurée : la division COMPLEXE de NumPy rend 0.6000000000000001 (un ulp au-dessus de 0.6, algorithme de Smith), la division réelle rend 0.6 exact ; dans les DEUX cas la norme finale vaut 1.0 pile (0.36 + 0.6400000000000001 = 1.0000000000000002 → sqrt = 1.0) — le test compare donc les composantes à 1e-12 et la norme au bit.</p><p>Une <strong>porte</strong> quantique est une matrice qui CONSERVE la norme : U est unitaire quand ‖Uψ‖ = ‖ψ‖ pour TOUT ψ — en dimension 2, tester les DEUX vecteurs de base SUFFIT (linéarité). Le jeu de Pauli : X = [[0, 1], [1, 0]] renverse le qubit (X|0⟩ = |1⟩ exactement, X@X = I au bit : deux renversements ne font rien) ; Z = diag(1, −1) est une PHASE : Z|1⟩ = −|1⟩ (le signe change, la norme non — Z|0⟩ = |0⟩).</p><p>Le contre-exemple qui fait comprendre POURQUOI l'unitarité compte : M = [[1, 1], [1, 1]] est une belle matrice carrée MAIS ‖M|0⟩‖ = 1.4142135623730951 = √2 : la norme a GROSSI — une matrice non unitaire crée ou détruit de la probabilité, elle ne peut pas être une porte physique (les DEUX bases gonflent de √2). Au contraire U = [[0.6, 0.8], [0.8, −0.6]] passe le filtre : ses colonnes ont norme 1.0 exacte (0.36 + 0.64 = 1.0).</p>",
+      "consigne": "Implémentez <code>norme(psi)</code> — √(re² + im²) par composante (np.linalg.norm fait le travail) — <code>porte_X()</code> et <code>porte_Z()</code> — les matrices complexes 2×2 — et <code>unitaire(M)</code> — True si ‖M·e₀‖ et ‖M·e₁‖ valent tous deux 1.0 à 1e-12 près (test sur les DEUX vecteurs de base, PAS une seule). Vérifiez : normes de |0⟩/|1⟩ == 1.0 au bit, la normalisation 3-4-5, X|0⟩ = |1⟩ et X@X = I au bit, Z|1⟩ = (0, −1) au signe exact, et le contre-exemple ‖M|0⟩‖ = 1.4142135623730951 avec unitaire(M) == False.",
+      "depart": "../content/lecons/ch11_l1_depart.py",
+      "harness": "../content/lecons/ch11_l1_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-qubit",
+          "role": "Le qubit comme vecteur de norme 1, |0⟩/|1⟩ et la combinaison linéaire α|0⟩ + β|1⟩ — référence principale (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-pauli",
+          "role": "Les matrices de Pauli X et Z, leurs carrés identiques à l'identité (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-portes",
+          "role": "Une porte quantique = matrice unitaire : la norme est conservée (FR, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : norme(psi) = np.sqrt(psi[0].real ** 2 + psi[0].imag ** 2 + psi[1].real ** 2 + psi[1].imag ** 2), ou np.linalg.norm(psi) qui fait la même chose — PAS np.abs(psi) seul (module d'un scalaire, pas d'un vecteur).",
+        "Indice 2 : porte_X() = np.array([[0, 1], [1, 0]], dtype=complex) — X = [[0, 1], [1, 0]], PAS l'identité : si X|0⟩ te rend |0⟩, ta matrice est à l'envers. porte_Z() = np.array([[1, 0], [0, -1]], dtype=complex).",
+        "Indice 3 : unitaire(M) teste les DEUX bases : ‖M @ e0‖ ≈ 1 ET ‖M @ e1‖ ≈ 1 à 1e-12 — une seule colonne suffit à tricher (M = [[1, 0], [1, 0]] écrase e1 mais préserve e0)."
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "La Hadamard : fabriquer la superposition",
+      "theorie_html": "<p>La porte la plus célèbre du quantique. H = (1/√2)·[[1, 1], [1, −1]] — en NUMÉROS : H = [[s, s], [s, −s]] avec <strong>s = √0.5 = 0.7071067811865476</strong> (convention du chapitre : racine carrée de 0.5, PAS 1/√2 par division — 1/np.sqrt(2) = 0.7071067811865475, un ULP d'écart mesuré : 1/√2 ≠ √(1/2) en float64 ; s est alors bit-identique des deux côtés du pont). H|0⟩ = (s, s) : les DEUX amplitudes à la même valeur — l'état |+⟩, la superposition ÉQUILIBRÉE ; H|1⟩ = (s, −s) = |−⟩ : même magnitudes, signe opposé.</p><p>La norme reste 1.0 PILE : √(2·0.5000000000000001) = √1.0000000000000002 = 1.0 — la racine retombe pile sur l'unité (mesuré). H est unitaire mais PAS exactement involutive au bit : H@H = diag(1.0000000000000002) — max|H@H − I| = 2.220446049250313e-16, un ulp de flottant sur la diagonale (≤ 1e-12 : l'identité tient À CETTE PRÉCISION ; X et Z, eux, sont involutifs au bit exact). La conjugaison H@X@H == Z à 2.220446049250313e-16 près : la Hadamard ÉCHANGE les bases Z et X. Et le retour : H appliqué à |−⟩ redonne |1⟩ : H|−⟩ = (0, 1.0000000000000002) au bit (1 ulp d'arrondi).</p><p>Une superposition n'est PAS « les deux à la fois » au sens classique : c'est UNE amplitude complexe par issue, et la MAGNITUDE s² = 0.5000000000000001 fixera la probabilité de chaque issue (leçon 3).</p>",
+      "consigne": "Implémentez <code>porte_H()</code> — np.array([[s, s], [s, −s]], dtype=complex) avec s = np.sqrt(0.5), UNE seule constante. Vérifiez : H|0⟩ = (s, s) et H|1⟩ = (s, −s) au bit (array_equal), norme(H|0⟩) == 1.0 EXACTEMENT (== au bit), max|H@H − I| == 2.220446049250313e-16 (> 0, ≤ 1e-12 : PAS au bit), max|H@X@H − Z| == 2.220446049250313e-16, H|−⟩ == (0, 1.0000000000000002) au bit, et la convention porte_H()[0, 0] == 0.7071067811865476 (PAS 0.7071067811865475).",
+      "depart": "../content/lecons/ch11_l2_depart.py",
+      "harness": "../content/lecons/ch11_l2_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-portes",
+          "role": "La Hadamard H = (1/√2)[[1, 1], [1, −1]], la conjugaison HZH = X, l'involutivité — référence principale (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-superposition",
+          "role": "L'état |+⟩ = (|0⟩ + |1⟩)/√2 et son amplitude exacte (FR, reformulé)"
+        },
+        {
+          "id": "r.mit-804",
+          "role": "La superposition égale et les bases de Hadamard (EN, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : porte_H() : s = np.sqrt(0.5) ; return np.array([[s, s], [s, -s]], dtype=complex) — s doit être défini par RACINE CARRÉE de 0.5 ; 1/np.sqrt(2) donne 0.7071067811865475 (1 ulp d'écart) et fait rater le test de convention.",
+        "Indice 2 : si ta norme(H|0⟩) vaut 1.4142135623730951 (√2), tu as oublié le facteur 1/√2 dans les ENTRÉES de la matrice : chaque entrée porte le s (H = [[s, s], [s, −s]]).",
+        "Indice 3 : H@H ne vaut pas I au bit près — c'est NORMAL : les flottants arrondissent, max|H@H − I| = 2.22e-16 ≤ 1e-12. Ton test doit tolérer 1e-12, pas exiger 0.0."
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "Mesurer : la règle de Born",
+      "theorie_html": "<p>Mesurer = tirer UNE issue avec la probabilité de Born : <strong>P(k) = |amp_k|² = re_k² + im_k²</strong> — la partie IMAGINAIRE pèse AUTANT que la partie réelle. Pour |+⟩ = (s, s) : P(0) = P(1) = s² = 0.5000000000000001 (somme 1.0000000000000002 — un ulp au-dessus de 1, mesuré). Sur un état COMPLEXE : ψ = (0.6, 0.8i) → P = (0.36, 0.6400000000000001) (0.8² : un ulp), dont la somme tombe PILE sur 1.0 (0.36 + 0.6400000000000001 = 1.0 exactement, tie-even mesuré).</p><p>Deux portes montrent ce que la mesure NE VOIT PAS : Z|+⟩ = (s, −s) a des probabilités IDENTIQUES au bit près (le signe est une phase, invisible à la mesure directe) ; S = diag(1, i) (la phase de QUART de tour) : S|+⟩ = (s, i·s) exact, ses probabilités sont celles de |+⟩ AU BIT (la phase i est totalement invisible). ALORS comment la phase se manifeste-t-elle ? Par INTERFÉRENCE : H·Z·H|0⟩ = (0, 1.0000000000000002) au bit → P(1) = 1.0000000000000004 — l'interférence DÉPASSE 1 d'un ulp : le 0 de la première composante est la DESTRUCTION exacte de deux amplitudes opposées.</p><p>Et Y = [[0, −i], [i, 0]] : Y|0⟩ = (0, i) — amplitude IMAGINAIRE pure : P(1) = |i|² = 1.0 PILE, Y@Y = I au bit. Sans la partie imaginaire dans |amp|², tout ce monde-là s'effondre : Y|0⟩ paraîtrait avoir P(1) = 0.</p>",
+      "consigne": "Recopiez <code>norme</code>, <code>porte_X</code>, <code>porte_Z</code>, <code>porte_H</code> ; implémentez <code>probs(psi)</code> — np.array([|amp₀|², |amp₁|²], re² + im² par composante) — <code>porte_S()</code> — diag(1, i) — et <code>porte_Y()</code> — [[0, −i], [i, 0]]. Vérifiez : P(|+⟩) = (0.5000000000000001, 0.5000000000000001) au bit (somme 1.0000000000000002), probs de Z|+⟩ et S|+⟩ inchangées AU BIT, HZH|0⟩ → P(1) = 1.0000000000000004, Y|0⟩ = (0, i) avec P(1) = 1.0 PILE, et l'état (0.6, 0.8i) → P = (0.36, 0.6400000000000001) somme PILE 1.0.",
+      "depart": "../content/lecons/ch11_l3_depart.py",
+      "harness": "../content/lecons/ch11_l3_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-postulats",
+          "role": "La règle de Born P = |amp|² et le postulat de la mesure — référence principale (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-pauli",
+          "role": "La matrice de Pauli Y et sa diagonale imaginaire (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-superposition",
+          "role": "La phase invisible à la mesure directe et l'interférence (FR, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : probs(psi) = np.array([psi[0].real ** 2 + psi[0].imag ** 2, psi[1].real ** 2 + psi[1].imag ** 2]) — ou np.abs(psi) ** 2 : np.abs COMPLEXE est √(re² + im²), son carré est la règle de Born COMPLÈTE.",
+        "Indice 2 : porte_S() = np.array([[1, 0], [0, 1j]], dtype=complex) — la phase de quart ; porte_Y() = np.array([[0, -1j], [1j, 0]], dtype=complex) — attention aux SIGNES et au i : Y|0⟩ = i|1⟩, pas −i|1⟩.",
+        "Indice 3 : si P(Y|0⟩)[1] vaut 0.0, tu as calculé re² SANS la partie imaginaire : |i|² = 0² + 1² = 1. La règle de Born est re² + im², JAMAIS re² seul."
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "Deux qubits : le produit de Kronecker",
+      "theorie_html": "<p>Deux qubits vivent dans un espace de dimension 4 : la base |00⟩, |01⟩, |10⟩, |11⟩ indexée <strong>i = 2a + b</strong> (q0 = bit FORT) — base(0, 1) = e₁, base(1, 0) = e₂ : la convention se TESTE, c'est LE piège d'index. Le produit de Kronecker assemble : |ab⟩ = |a⟩ ⊗ |b⟩ (np.kron) et une porte sur UN fil s'étend en A ⊗ I ou I ⊗ B — H⊗I porte sur q0, I⊗H sur q1, et elles sont DIFFÉRENTES : (H⊗I)|00⟩ = (s, 0, s, 0) exact (q0 en superposition, q1 à |0⟩) contre (I⊗H)|00⟩ = (s, s, 0, 0) exact — mesuré au bit, les deux vecteurs ne se ressemblent pas.</p><p>Les deux Hadamard ensemble : (H⊗H)|00⟩ = (H|0⟩)⊗(H|0⟩) AU BIT (array_equal — le produit se factorise, np.kron distribue) : amplitudes s² = 0.5000000000000001 sur les quatre issues (superposition uniforme), norme 1.0000000000000002 (np.linalg.norm, scaling BLAS), probs s⁴ = 0.2500000000000001 ×4, MARGINALES P(q0=0) = P00+P01 = 0.5000000000000002 et P(q1=0) = P00+P10 = 0.5000000000000002 : chaque qubit isolé mesure 50/50 — et pourtant RIEN de mystérieux : les deux qubits sont INDÉPENDANTS. La norme du produit est le produit des normes : ‖(H|0⟩)⊗(H|1⟩)‖ = 1.0000000000000002 contre 1.0·1.0 = 1.0 — écart 2.220446049250313e-16 ≤ 1e-12 (mesuré, scaling BLAS dnrm2 des deux côtés).</p><p>MARGINALES : P(q0=0) = probs[0] + probs[1] (les issues où a = 0), P(q1=0) = probs[0] + probs[2] — les DEUX sommes sont différentes, l'index décide.</p>",
+      "consigne": "Recopiez vos briques (leçons 1-3) ; implémentez <code>base(a, b)</code> — le vecteur de base e_{2a+b} — <code>kron(A, B)</code> — np.kron — <code>porte_sur(psi, g, q)</code> — kron(g, I) @ psi si q == 0, kron(I, g) @ psi si q == 1 — <code>probs4(psi)</code> et <code>marginales(psi)</code> — [P(q0=0), P(q1=0)] = [probs[0] + probs[1], probs[0] + probs[2]]. Vérifiez : base(1, 0) = e₂ (q0 bit fort), (H⊗I)|00⟩ ≠ (I⊗H)|00⟩ au bit, l'uniforme 0.5000000000000001 ×4 / probs 0.2500000000000001 ×4 / marginales 0.5000000000000002, la norme du produit à 2.22e-16, et la factorisation kron(H|0⟩, H|0⟩) == (H⊗H)|00⟩ au bit.",
+      "depart": "../content/lecons/ch11_l4_depart.py",
+      "harness": "../content/lecons/ch11_l4_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-circuits",
+          "role": "Le circuit quantique : des fils (un par qubit), des portes posées sur UN fil — référence principale (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-postulats",
+          "role": "L'espace d'états composé : le produit tensoriel (FR, reformulé)"
+        },
+        {
+          "id": "r.scilectures",
+          "role": "np.kron et les conventions NumPy du produit de Kronecker (EN, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : base(a, b) : v = np.zeros(4, dtype=complex) ; v[2 * a + b] = 1.0 ; return v — l'index est 2a + b, PAS a + 2b : base(1, 0) = e2 (index 2), base(0, 1) = e1.",
+        "Indice 2 : porte_sur(psi, g, q) : I2 = np.eye(2, dtype=complex) ; full = np.kron(g, I2) si q == 0 sinon np.kron(I2, g) ; return full @ psi — kron(g, I) agit sur le bit FORT (q0).",
+        "Indice 3 : marginales(psi) : p = probs4(psi) ; return [p[0] + p[1], p[0] + p[2]] — P(q0=0) regroupe les issues 00 et 01 (première PAIRE), P(q1=0) les issues 00 et 10 (indices PAIRS) : les deux sommes ne mélangent pas les mêmes cases."
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "CNOT et l'intrication",
+      "theorie_html": "<p>La CNOT (controlled-NOT) : SI le qubit CONTRÔLE vaut 1, ALORS le qubit cible bascule — sinon rien. CNOT(0→1) échange e₂ ↔ e₃ (|10⟩ → |11⟩, |11⟩ → |10⟩, |00⟩ et |01⟩ inchangés) ; CNOT(1→0) échange e₁ ↔ e₃ ; CNOT@CNOT = I AU BIT (les permutations sont exactes). L'ÉTAT DE BELL : H sur q0 puis CNOT(0→1) partant de |00⟩ : Φ⁺ = (s, 0, 0, s) exact, norme 1.0 PILE.</p><p>Φ⁺ est INTRIQUÉE, et on le PROUVE par la CONCURRENCE : C = 2·|c00·c11 − c01·c10| — C = 1.0000000000000002 pour Φ⁺ (intrication maximale), C = 0.0 PILE pour l'état produit (H⊗I)|00⟩ = (s, 0, s, 0). LE PIÈGE DU CHAPITRE : les marginales ne disent RIEN. Φ⁺ : marginales (0.5000000000000001, 0.5000000000000001) — chaque qubit isolé mesure 50/50. Mais le produit (H⊗I)|00⟩ : marginales (0.5000000000000001, 1.0000000000000002) — q1 est DÉTERMINISTE (toujours 0). Et la superposition uniforme (H⊗H)|00⟩ : marginales (0.5000000000000002, 0.5000000000000002) — LES MÊMES que Φ⁺ (à un ulp) sans AUCUNE intrication ! Ce qui distingue : les CORRÉLATIONS P(00) + P(11) : 1.0000000000000002 pour Φ⁺ (les deux bits sont TOUJOURS d'accord) contre 0.5000000000000002 pour l'uniforme (indépendants).</p><p>Ψ⁺ = X sur q1, H sur q0, CNOT : (0, s, s, 0) exact, concurrence 1.0000000000000002 — le deuxième état de Bell. Et le piège contrôle/cible : CNOT(1→0) appliqué à (H⊗I)|00⟩ NE CHANGE RIEN au bit près (le contrôle q1 vaut 0 sur les deux amplitudes non nulles) — rôles inversés, circuit inopérant.</p>",
+      "consigne": "Recopiez vos briques (leçons 1-4) ; implémentez <code>cnot01()</code> et <code>cnot10()</code> — les matrices de permutation 4×4 — <code>intrication(psi)</code> — 2·|c00·c11 − c01·c10| (le module complexe natif abs) — et <code>bell()</code> — cnot01() appliqué à (H⊗I)|00⟩. Vérifiez : la table de vérité CNOT sur les quatre bases au bit, CNOT01@CNOT01 = I au bit, CNOT10 sur (H⊗I)|00⟩ ne fait RIEN, bell() = (s, 0, 0, s) norme 1.0 PILE, concurrences 1.0000000000000002 / 0.0 PILE / 1.0000000000000002 (Ψ⁺ = (0, s, s, 0) au bit), le piège des marginales (0.5000000000000001, 1.0000000000000002) pour le produit, et les corrélations 1.0000000000000002 contre 0.5000000000000002.",
+      "depart": "../content/lecons/ch11_l5_depart.py",
+      "harness": "../content/lecons/ch11_l5_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-bell",
+          "role": "Les états de Bell : Φ⁺ = CNOT·(H⊗I)|00⟩, les quatre états canoniques — référence principale (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-intrication",
+          "role": "L'état intriqué non factorisable et ses corrélations (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-portes",
+          "role": "La CNOT : porte à deux qubits contrôle/cible (FR, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : cnot01() : np.zeros((4, 4), dtype=complex) puis C[0,0] = C[1,1] = C[2,3] = C[3,2] = 1.0 — les paires (2, 3) s'échangent ; cnot10() : C[0,0] = C[2,2] = C[1,3] = C[3,1] = 1.0.",
+        "Indice 2 : intrication(psi) : 2.0 * abs(psi[0] * psi[3] - psi[1] * psi[2]) — le module complexe natif abs fait re² + im² pour toi ; l'ordre des termes compte : c00·c11 MOINS c01·c10.",
+        "Indice 3 : bell() : cnot01() @ porte_sur(base(0, 0), porte_H(), 0) — H sur q0 D'ABORD, CNOT ENSUITE : CNOT d'abord ne fait rien à |00⟩, puis H donne (s, 0, s, 0) — le produit, PAS Bell. L'ordre décide."
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Le diagnostic de circuit complet",
+    "theorie_html": "<p>Tout le chapitre tient dans UN appel. On écrit un circuit comme une liste de chaînes — \"H:0\" (Hadamard sur q0), \"X:1\", \"Z:0\", \"Y:0\", \"S:1\" (S sur q1), \"C:0>1\" et \"C:1>0\" (les deux CNOT, le PREMIER chiffre est le CONTRÔLE) — et <code>diagnostic_circuit(ops)</code> applique la séquence depuis |00⟩ et rapporte TOUT en DIX clés : l'état final re/im, la norme, les quatre probabilités, les marginales, la concurrence + le VERDICT d'intrication, la preuve d'UNITARITÉ, la preuve de RÉVERSIBILITÉ, l'écart à Bell et le nombre de portes.</p><p>Scénario par défaut [\"H:0\", \"C:0>1\"] : etat = (s, 0, 0, s) au bit (Bell Φ⁺ exacte), norme 1.0 PILE, probs (0.5000000000000001, 0, 0, 0.5000000000000001), marginales (0.5000000000000001, 0.5000000000000001), concurrence 1.0000000000000002, intriquee True, ecart_bell = 0.0 EXACTEMENT (c'est LUI). L'UNITARITÉ se prouve PAR COLONNES : U = [Ue₀ | Ue₁ | Ue₂ | Ue₃], max|UU† − I| = 2.220446049250313e-16 ≤ 1e-12 ; le RETOUR se prouve en inversant le circuit (S → S† = diag(1, −i), X/Z/H/Y et les CNOT auto-adjointes) : max|ψ_retour − |00⟩| = 2.220446049250313e-16. Les MIROIRS (tous mesurés au bit, NumPy == noyau manuel) : [\"H:0\"] → (s, 0, s, 0), concurrence 0.0 PILE, ecart_bell = s ; [\"H:0\", \"C:1>0\"] → MÊME état (CNOT à rôles inversés INOPÉRANT : contrôle q1 = 0) ; [\"H:0\", \"X:1\"] → (0, s, 0, s), marginales (0.5000000000000001, 0.0) ; [\"H:0\", \"S:0\", \"H:0\"] → probs (0.5000000000000002, 0, 0.5000000000000002, 0), norme 1.0000000000000002, intriquee False ; [] → probs (1.0, 0, 0, 0), marginales (1.0, 1.0), nb 0, ecart_bell = s ; [\"X:0\", \"H:1\", \"S:1\", \"C:0>1\"] → re (0, 0, 0, s) / im (0, 0, s, 0), marginales (0.0, 0.5000000000000001) (q0 DÉTERMINISTE !) ; [\"X:1\", \"H:0\", \"C:0>1\"] → Ψ⁺ (0, s, s, 0), concurrence 1.0000000000000002.</p>",
+    "consigne": "Recopiez toutes vos briques (leçons 1-5 : norme, portes, probs/probs4, base, kron, porte_sur, marginales, cnot01, cnot10, intrication, bell), puis implémentez <code>diagnostic_circuit(ops)</code> : appliquez la séquence depuis base(0, 0) et renvoyez le dictionnaire de DIX clés — « etat » (le vecteur complexe (4,)), « norme » (np.linalg.norm), « probs » (les quatre |amp|²), « marginales », « concurrence » (2·|c00·c11 − c01·c10|), « intriquee » (bool : concurrence > 1e-12), « unitaire » (bool : max|UU† − I| ≤ 1e-12 avec U construit PAR COLONNES — appliquez le circuit aux QUATRE vecteurs de base, U = np.array(cols).T), « retour » (max|ψ_retour − |00⟩| : parcours REVERSED(ops), S devient \"Sd:q\" avec S† = diag(1, −i), le reste inchangé, appliqué DEPUIS l'état final), « ecart_bell » (max|etat − bell()|) et « nb_portes » (len(ops)).",
+    "depart": "../content/lecons/ch11_defi_depart.py",
+    "harness": "../content/lecons/ch11_defi_tests.py",
+    "sources": [
+      {
+        "id": "r.wiki-circuits",
+        "role": "Le circuit comme séquence de portes et son unitarité — référence principale (FR, reformulé)"
+      },
+      {
+        "id": "r.wiki-bell",
+        "role": "Φ⁺ comme cible canonique du diagnostic (FR, reformulé)"
+      },
+      {
+        "id": "r.wiki-intrication",
+        "role": "Le verdict intriqué/séparable par la concurrence et les corrélations (FR, reformulé)"
+      }
+    ],
+    "hints": [
+      "Indice 1 : recopie tes briques — diagnostic_circuit ne réinvente RIEN : pars de base(0, 0), applique chaque op DANS L'ORDRE de la liste (\"C:c>t\" → cnot01() si (c, t) == (0, 1) sinon cnot10() ; \"Sd:q\" → porte_sd() ; sinon le dictionnaire {X, Z, H, Y, S} → porte_sur).",
+      "Indice 2 : l'unitarité par COLONNES : cols = [applique(ops, e) for e in les quatre vecteurs de base] ; U = np.array(cols).T ; udu = U @ U.conj().T ; max(np.abs(udu − np.eye(4))) ≤ 1e-12.",
+      "Indice 3 : le retour : parcours REVERSED(ops) ; S devient \"Sd:\" + op[2] (S† = diag(1, −i)), les autres inchangés (X, Z, H, Y, CNOT auto-adjointes) ; applique ce circuit inversé DEPUIS l'état final, compare à base(0, 0) — PAS depuis |00⟩."
+    ]
+  },
+  "suivant": {
+    "chapitre": 12,
+    "titre": "Méthodes de Monte Carlo et systèmes à plusieurs corps",
+    "banniere": "Chapitre 11 validé 🎉 — le calcul quantique discret est en place : le qubit vecteur de norme 1 (normalisation 3-4-5 → (0.6, 0.8) à 1e-12 — division complexe : 0.6000000000000001, un ulp, documenté — de norme PILE 1.0, contre-exemple ‖M|0⟩‖ = 1.4142135623730951 = √2 : une matrice non unitaire n'est pas une porte), les portes de Pauli X et Z exactes au bit (X@X = Z@Z = I), la Hadamard s = √0.5 = 0.7071067811865476 par RACINE CARRÉE (PAS 1/√2 : 0.7071067811865475, un ULP d'écart — piège mesuré) qui fabrique |+⟩ = (s, s) de norme PILE 1.0 mais n'est PAS involutive au bit (H@H = diag(1.0000000000000002), max|−I| = 2.220446049250313e-16) et échange les bases (HXH == Z à l'ulp), la règle de Born re² + im² (P(|+⟩) = 0.5000000000000001, l'état (0.6, 0.8i) → (0.36, 0.6400000000000001) somme PILE 1.0 — sans la partie imaginaire, Y|0⟩ paraîtrait P(1) = 0 !), la phase invisible à la mesure directe (Z|+⟩ et S|+⟩ : probs inchangées au bit) mais visible par INTERFÉRENCE (HZH|0⟩ = (0, 1.0000000000000002), P(1) = 1.0000000000000004), deux qubits indexés i = 2a + b (base(1, 0) = e₂ : la convention se teste), H⊗I ≠ I⊗H au bit, l'uniforme (H⊗H)|00⟩ (probs 0.2500000000000001 ×4, marginales 0.5000000000000002, norme 1.0000000000000002), la CNOT permutation exacte (e₂ ↔ e₃), l'état de Bell Φ⁺ = (s, 0, 0, s) de concurrence 1.0000000000000002 contre le produit séparable 0.0 PILE — et LE piège : les marginales 50/50 ne prouvent RIEN (l'uniforme les a identiques), ce sont les corrélations P(00)+P(11) = 1.0000000000000002 contre 0.5000000000000002 qui tranchent. Le diagnostic de circuit complet en dix clés : Bell exacte (ecart_bell 0.0), unitarité prouvée par colonnes (2.22e-16), retour à |00⟩ par le circuit inversé (2.22e-16, S† = diag(1, −i)), miroirs tranchés (C:1>0 inopérant : contrôle q1 = 0). Le labo a édité des circuits en direct : deux fils, boîtes et CNOT posées, histogramme DÉTERMINISTE des probabilités de Born à échelle fixée. Le Chapitre 12 « Méthodes de Monte Carlo et systèmes à plusieurs corps » arrive avec son labo : intégration stochastique et modèle d'Ising 2D (transition de phase magnétique)."
+  }
+}

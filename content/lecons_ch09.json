@@ -1,0 +1,178 @@
+{
+  "chapitre": 9,
+  "titre": "Équations aux dérivées partielles",
+  "objectif": "À la fin du chapitre : passer des EDO aux EDP — deux archétypes aux comportements opposés, un même outillage (différences finies + analyse de von Neumann). La CHALEUR ∂u/∂t = κ∇²u est parabolique : le schéma explicite FTCS (recopié bit-exact du Ch. 3) LISSE la solution (principe du maximum : max non-croissant, min non-décroissant, mesuré sur 60 pas) et la fait FUITER par les bords fixes — bilan de masse EXACT ΔS = −r·(u₁ + u_J) par pas (vérifié à 1.8839096949108125e-15), bosse décentrée : S₆₀/S₀ = 0.8687027566830655 (13 % fuient) et u₁ MONTE de 0.001203859994828203 à 0.04594191582534107 (la chaleur arrive au bord avant de sortir) contre bosse centrée S₆₀/S₀ = 0.996163074406081. L'ONDE ∂²u/∂t² = c²∇²u est hyperbolique : le sauteur à deux niveaux TRANSLATE la solution à C = 1 (u¹⁰[34] = g[24] = 0.9862071167439163 au bit près, écart global 1.597257882834321e-06 = la queue absorbée par le bord) et CONSERVE l'énergie sous la forme décalée E = (dx/2Δt²)·[Σ(Δₜu)² + C²·Σ(Δₓu^{n+1}·Δₓuⁿ)] — dérive mesurée 4.773959005888173e-15 sur 400 pas à C = 0.8, là où la forme « moyenne » dérive 5.35e-2 (rejetée par le test). La STABILITÉ devient ANALYTIQUE : G(r, β) = 1 − 4r·sin²(β/2) rend la frontière de la chaleur r ≤ 1/2 exacte (G(0.25, π) = 0.0 pile, G(0.45, π/3) = 0.55, G(0.51, π) = −1.04, croissances == |G|ⁿ aux bits près : 1.3338252750273491e-06 vs 1.3338252749897284e-06) et explique la bisection du Ch. 3 (r* = 1/(2·sin²(41π/84)) = 0.5007000294168192 ≈ 0.5007) ; l'onde a ρ(C, β) = 1 si C ≤ 1 (exact sur toute la plage), sinon |a|/2 + √(a²/4 − 1) — explosion mesurée 9597116198.714191 à 100 pas à C = 1.05. En 2D : le laplacien en croix (stencil 5 points, à la main (4.0, −12.0, −28.0, −44.0)) et la condition rx + ry ≤ 1/2 — plus dure que la 1D (0.25+0.25 s'aplanit à 0.08219420427649718, 0.3+0.3 EXPLOSE à 12358179194.142311). Le défi diagnostic_cfl rend le verdict des DEUX schémas en un seul appel (dict 10 clés : g_pire 0.9981508534753027 / 1.0, amplitudes 0.2201342535454952 / 0.5020217357794143, E/E₀ = 1.0000000000000009, verdicts \"stable\"/\"stable\", miroir C = 1.05 → 1.4827336511552984e+37 \"instable\" sans toucher la chaleur) ; le labo anime une diffusion thermique 2D interactive sur grille en JS pur.",
+  "duree_estimee": "≈ 2 h 45",
+  "progression_total": 6,
+  "temps_execution_max_s": 2,
+  "labo_type": "diffusion2d",
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "Les modes d'une grille : sinusoïdes qui s'annulent aux bords",
+      "theorie_html": "<p>Une EDP se discrétise sur une GRILLE, et la physique d'une grille se lit dans ses MODES : les sinusoïdes qui s'annulent exactement aux bords fixes (Dirichlet). La famille <code>mode_sin(k, N)</code> = sin(kπ·i/(N+1)) aux indices i = 0..N+1 — N points intérieurs, les DEUX bords nuls par construction (sin(0) = sin(kπ) = 0). Sur N = 8, le mode 1 vaut (0, 0.3420201433256687, 0.6427876096865393, 0.8660254037844386, 0.984807753012208, 0.984807753012208, 0.8660254037844387, 0.6427876096865395, 0.3420201433256689, ~1.2e-16) et chaque mode a Σsin² = (N+1)/2 = 4.5 (mesuré 4.500000000000001/4.5/4.500000000000002 pour k = 1, 2, 3) — ils sont ORTHOGONAUX deux à deux (écarts ≤ 4.4e-16).</p><p>L'opérateur de base est la différence seconde centrée <code>d2_centre(u, dx)</code> : (u[j−1] − 2u[j] + u[j+1])/dx² — à la main sur [1, 4, 9, 4, 1] avec dx = 0.1 : (1.0, 199.99999999999997, −999.9999999999998, 199.99999999999997, 1.0), les BORDS étant recopiés (le stencil n'a pas de voisin au-dehors). Sur u(x) = x² échantillonnée en 11 points dx = 0.1, l'intérieur rend 2.0 à 1.24e-14 près : la troncature est NULLE au degré 2. Et le théorème qui structure tout le chapitre : les modes propres du d² discret sont LES mode_sin, de valeur propre λ<sub>k</sub> = −(4/dx²)·sin²(kπ/(2(N+1))) — mesurée à dx = 0.05, N = 8 : λ₁ = −48.24590337127328, λ₂ = −187.1644455048175, λ₄ = −661.0814578664555 (écarts ≤ 3.25e-13).</p>",
+      "consigne": "Implémentez <code>mode_sin(k, N)</code> — le mode k sur N points intérieurs (tableau de N+2 valeurs, bords nuls par construction) — et <code>d2_centre(u, dx)</code> — la différence seconde centrée, BORDS RECOPIÉS (copie puis slicing intérieur). La suite colle des ancres au bit, pas des impressions.",
+      "depart": "../content/lecons/ch9_l1_depart.py",
+      "harness": "../content/lecons/ch9_l1_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-chaleur",
+          "role": "La résolution de l'équation de la chaleur par séries de Fourier : les modes sin(nπx/L) imposés par les bords de Dirichlet (référence principale, FR, reformulée)"
+        },
+        {
+          "id": "r.wiki-diff-finies",
+          "role": "Les approximations centrées dérivées de Taylor (ordre 2 en h) — la différence seconde du stencil (FR, reformulée)"
+        },
+        {
+          "id": "r.scilectures",
+          "role": "Les conventions NumPy : le slicing vectorisé du stencil, np.arange pour la grille (conventions, EN)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : mode_sin(k, N) : i = np.arange(N + 2) puis np.sin(np.pi * k * i / (N + 1.0)) — la longueur est N+2 (DEUX bords inclus) et sin(0) = sin(kπ) = 0 les annule tout seuls.",
+        "Indice 2 : d2_centre(u, dx) : copie u (d = np.array(u, dtype=float).copy()) puis d[1:-1] = (u[:-2] − 2.0*u[1:-1] + u[2:]) / dx**2 — ne touche JAMAIS aux bords : le stencil n'a pas de voisin au-dehors, il les RECOPIE.",
+        "Indice 3 : le test des modes propres compare d2_centre(p, dx) à lamb * p avec lamb = -(4.0/dx**2) * np.sin(np.pi*k/(2.0*(N+1)))**2 — si ton écart explose, ton d2 touche peut-être les bords (ou ton mode n'a pas N+2 points)."
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "Un pas de chaleur : le schéma qui lisse et qui fuit",
+      "theorie_html": "<p>L'équation de la chaleur ∂u/∂t = κ·∂²u/∂x² discrétisée FTCS (avant dans le temps, centré dans l'espace) donne u[j] ← u[j] + r·(u[j−1] − 2u[j] + u[j+1]) avec r = κΔt/dx² — EXACTEMENT le <code>pas_diffusion</code> déjà écrit au Chapitre 3 : on le RECOPIE (bit-exact, aucune redondance), et la leçon en explore la PHYSIQUE. Vérification : pas_diffusion([0, 1, 2, 1, 0], 0.25) = [0.0, 1.0, 1.5, 1.0, 0.0] — le pic 2 s'aplanit vers 1.5, la chaleur coule du chaud vers le froid. Deux propriétés structurelles, mesurées : le schéma LISSE (principe du maximum — le max décroît, le min croît, monotone sur 60 pas) et il FUIT par les bords fixes : bilan de masse EXACT ΔS = −r·(u₁ + u_J) à chaque pas (mesuré max|ΔS − (−r·(u₁+u_J))| = 1.8839096949108125e-15 sur 60 pas).</p><p>Sur une bosse DÉCENTRÉE (x₀ = 12, σ = 3, grille de 50 points) à r = 0.45 : S₀ = 7.519442532077428 → S₆₀ = 6.532160456335552 (S₆₀/S₀ = 0.8687027566830655 : 13 % de la chaleur fuient) — et le détail qui tue : u₁ MONTE de 0.001203859994828203 à 0.04594191582534107 (la chaleur ARRIVE au bord avant de sortir, u[48] = 6.750755190357521e-06). Sur la bosse CENTRÉE (24.5) : S₆₀/S₀ = 0.996163074406081 — seulement 0.4 % (la gaussienne centrée touche à peine les bords). <code>perte_bord(u, r)</code> = r·(u[1] + u[-2]) chiffre la fuite du pas.</p>",
+      "consigne": "Recopiez <code>pas_diffusion</code> (Ch. 3, signature et docstring identiques — c'est le MÊME schéma) ; implémentez <code>evolue_diffusion(u0, r, n)</code> — n applications successives — et <code>perte_bord(u, r)</code> — r·(u[1] + u[-2]), la masse quittant la grille en un pas. La suite vérifie le bilan de masse à l'epsilon machine, pas des impressions.",
+      "depart": "../content/lecons/ch9_l2_depart.py",
+      "harness": "../content/lecons/ch9_l2_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-conduction",
+          "role": "Le transfert des parties chaudes vers les parties froides SANS déplacement de matière, le principe du maximum physique (référence visuelle, FR, reformulée)"
+        },
+        {
+          "id": "r.wiki-chaleur",
+          "role": "La forme 1D de l'équation de la chaleur sur une tige, les conditions de Dirichlet aux extrémités figées (FR, reformulée)"
+        },
+        {
+          "id": "r.fdmbook",
+          "role": "Le schéma explicite FTCS et ses conditions de bord de Dirichlet — le même ouvrage qui portait le Ch. 3 (EN, reformulé)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : recopie pas_diffusion du Ch. 3 TELLE QUELLE : s = np.array(u, dtype=float).copy() puis s[1:-1] = u[1:-1] + r*(u[:-2] − 2.0*u[1:-1] + u[2:]) — les bords de s restent ceux de u (copiés).",
+        "Indice 2 : evolue_diffusion(u0, r, n) : u = np.array(u0, dtype=float) puis for _ in range(int(n)): u = pas_diffusion(u, r) — rend le tableau final ; pas de raccourci analytique, c'est le schéma qui travaille.",
+        "Indice 3 : le bilan : ΔS = S(u_nouveau) − S(u_avant) doit valoir −r*(u_avant[1] + u_avant[-2]) — perte_bord PREND l'état AVANT le pas ; si ton écart décolle, vérifie que tu sum sur TOUT le tableau (bords compris)."
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "Le facteur d'amplification : von Neumann rend la frontière analytique",
+      "theorie_html": "<p>Au Ch. 3, la frontière de stabilité avait été TROUVÉE à la main (bisection : r* ≈ 0.5007 à J = 41). Ici elle se DÉMONTRE. L'idée de von Neumann : décompose la solution sur les modes de la grille (leçon 1) et regarde ce qu'un pas fait à un mode : si mode(p) = G·p, le mode k est MULTIPLIÉ par G à chaque pas. Le calcul : FTCS appliqué à sin(kπi/(N+1)) donne u[j] + r·λ<sub>k</sub>·u[j] avec λ<sub>k</sub> = −4·sin²(β/2), β = kπ/(N+1) — d'où <code>facteur_amplification(r, β)</code> = 1 − 4r·sin²(β/2). Les repères au bit : G(0.25, π) = 0.0 PILE, G(0.5, π) = −1.0, G(0.5, 0) = 1.0, G(0.45, π/3) = 0.55, G(0.51, π) = −1.04 ; à r = 1/2 exactement, G = cos β (identité mesurée à 1.61e-16).</p><p>La frontière : |G| ≤ 1 pour tout β ⟺ r ≤ 1/2 — mesuré sur la grille N = 48 : max<sub>k</sub>|G| = 0.9981508534753027 (r = 0.45), 0.9979453927503363 (r = 0.5, marginal), 1.037904300605343 (r = 0.51 : EXPLOSE). Et le chiffre se VÉRIFIE : <code>croissance_mode(k, r, n, N)</code> (amplitude du mode k après n pas, normalisée) == |G|<sup>n</sup> aux bits près — r = 0.45, k = 48, 60 pas : 1.3338252750273491e-06 vs |G|^60 = 1.3338252749897284e-06 (écart 3.8e-17) ; r = 0.51 : 6.424888183213657 vs 6.424888183213628 ; marginal r = 0.5, 200 pas : 0.6627587905555776. Le pont Ch. 3 se referme : la bisection donnait r* ≈ 0.5007 parce que la frontière DISCRÈTE est r* = 1/(2·sin²(β_pire/2)) = 0.5007000294168192 à J = 41 — légèrement AU-DESSUS de 1/2 car sin²(β/2) < 1 pour le pire mode fini (à r = 0.5007 pile : G(β₄₁) = −0.9999998824972338, à peine dedans, contre cos(41π/42) = −0.9972037971811801 à r = 1/2).</p>",
+      "consigne": "Recopiez <code>mode_sin</code> et <code>pas_diffusion</code> (leçons 1-2) ; implémentez <code>facteur_amplification(r, beta)</code> — 1 − 4r·sin²(β/2) — et <code>croissance_mode(k, r, n, N)</code> — l'amplitude relative du mode k après n pas, MESURÉE via tes fonctions recopiées (pas la formule |G|ⁿ : le test les compare).",
+      "depart": "../content/lecons/ch9_l3_depart.py",
+      "harness": "../content/lecons/ch9_l3_tests.py",
+      "sources": [
+        {
+          "id": "r.mit-18336",
+          "role": "L'analyse de von Neumann et le facteur d'amplification par mode de Fourier — la frontière r ≤ 1/2 rendue analytique (référence principale, EN, reformulée)"
+        },
+        {
+          "id": "r.wiki-cfl",
+          "role": "Le nombre de Courant comme seuil dimensionnel sous lequel l'erreur d'un schéma explicite envahit la solution (FR, reformulé)"
+        },
+        {
+          "id": "r.fdmbook",
+          "role": "La stabilité par décomposition en modes de Fourier du schéma FTCS (EN, reformulée)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : facteur_amplification(r, beta) = 1.0 − 4.0 * r * math.sin(beta / 2.0)**2 — le facteur 4 est STRUCTURANT : sin²(β/2) = (1 − cos β)/2, donc 4r·sin²(β/2) = 2r·(1 − cos β) ; sans le 4, G(0.25, π) vaudrait 0.5 au lieu de 0.",
+        "Indice 2 : croissance_mode(k, r, n, N) : p = mode_sin(k, N) ; u = p copié ; for _ in range(n): u = pas_diffusion(u, r) ; rend max|u| / max|p| — c'est la MESURE, pas la formule |G|ⁿ : le test compare les deux.",
+        "Indice 3 : le pont : la vraie frontière discrète est r* = 1/(2·sin²(β_pire/2)) — à J = 41, β_pire = 41π/42, r* = 0.5007000294168192 ≈ 0.5007 : la bisection du Ch. 3 avait TROUVÉ ce nombre sans le nommer."
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "L'équation d'onde : le sauteur et son invariant d'énergie",
+      "theorie_html": "<p>L'équation d'onde ∂²u/∂t² = c²·∂²u/∂x² a DEUX niveaux de temps : le sauteur (leapfrog) u<sup>n+1</sup>[j] = 2u[j] − u<sup>n−1</sup>[j] + C²·(u[j−1] − 2u[j] + u[j+1]), avec C = cΔt/dx (le nombre de Courant). <code>pas_onde(u_avant, u_actuel, C)</code> : premier essai — pulse [0, 0, 1, 0, 0] sur ses deux niveaux à C = 1 → [0, 1, −1, 1, 0] EXACTEMENT (le pic se scinde). La signature de l'onde : à C = 1, la solution SE TRANSLATE — la bosse gaussienne (grille 50 points, centre 24.5, σ = 3) lancée avec u¹ = u⁰ décalée d'une case revient EXACTEMENT décalée de 10 après 10 pas : u¹⁰[34] = g[24] = 0.9862071167439163 au bit près (écart global max 1.597257882834321e-06 = la queue g[40] absorbée par le bord fixe, u¹⁰[49] = 0.0 figé).</p><p>Et elle CONSERVE l'énergie — mais pas n'importe laquelle : la forme DÉCALÉE E = (dx/2Δt²)·[Σ(Δ<sub>t</sub>u)² + C²·Σ(Δ<sub>x</sub>u<sup>n+1</sup>·Δ<sub>x</sub>u<sup>n</sup>)] (cinétique au couple (n, n+1), potentielle en PRODUIT des différences spatiales des deux niveaux) est exacte : dérive mesurée 4.773959005888173e-15 sur 400 pas à C = 0.8, là où la forme « moyenne » dérive 5.35e-2 — le test REJETTE la moyenne. La stabilité : ρ(C, β) = 1 si |2 − 4C²sin²(β/2)| ≤ 2 (c'est-à-dire C ≤ 1), sinon |a|/2 + √(a²/4 − 1) — mesuré ρ_pire = 1.0 à C = 0.8 ET C = 1.0, 1.8709944668355825 à C = 1.05 (k = 48), et l'explosion se VOIT : max|u| = 9597116198.714191 après 100 pas à C = 1.05 (×9.7e9). Symétrie : la bosse centrée reste un palindrome (miroir à 1.942890293094024e-15 sur 300 pas).</p>",
+      "consigne": "Implémentez <code>pas_onde(u_avant, u_actuel, C)</code> — le sauteur (bords de u_actuel recopiés) — et <code>rho_onde(C, beta)</code> — la racine de von Neumann du sauteur (branche |a| ≤ 2 → 1.0). <code>energie_onde(u_avant, u_actuel, dx, dt, C)</code> est FOURNIE COMPLÈTE dans le depart (la forme décalée — copiez-la, ne la réécrivez pas).",
+      "depart": "../content/lecons/ch9_l4_depart.py",
+      "harness": "../content/lecons/ch9_l4_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-ondes",
+          "role": "L'équation de d'Alembert, la solution U(x, t) = F(x−ct) + G(x+ct) et la conservation de l'énergie — la translation exacte à C = 1 (référence principale, FR, reformulée)"
+        },
+        {
+          "id": "r.fdmbook",
+          "role": "Le schéma du sauteur (leapfrog) à deux niveaux de temps et son analyse (EN, reformulé)"
+        },
+        {
+          "id": "r.mit-18336",
+          "role": "La stabilité C ≤ 1 par von Neumann du sauteur (EN, reformulée)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : pas_onde(u_avant, u_actuel, C) : s = copie de u_actuel puis s[1:-1] = 2.0*u_actuel[1:-1] − u_avant[1:-1] + C**2 * (u_actuel[:-2] − 2.0*u_actuel[1:-1] + u_actuel[2:]) — DEUX niveaux en entrée, bords de u_actuel recopiés.",
+        "Indice 2 : rho_onde(C, beta) : a = 2.0 − 4.0*C*C*sin(beta/2)**2 ; si abs(a) <= 2.0 rends 1.0, sinon abs(a)/2.0 + sqrt(a*a/4.0 − 1.0) — la racine ≥ 1 du polynôme du sauteur.",
+        "Indice 3 : la translation C = 1 exige le BON départ : u1 = np.zeros_like(u0) ; u1[1:-1] = u0[:-2] (décalé d'UNE case) — puis 9 pas après le couple (u⁰, u¹) ; si ta bosse repart en arrière, tes deux niveaux sont inversés dans pas_onde."
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "La chaleur en 2D : le laplacien en croix",
+      "theorie_html": "<p>En 2D, l'équation de la chaleur devient ∂u/∂t = κ∇²u avec le LAPLACIEN ∇²u = ∂²u/∂x² + ∂²u/∂y², discrétisé en CROIX (stencil à 5 points) : (u[i−1,j] + u[i+1,j])/dx² + (u[i,j−1] + u[i,j+1])/dy² − 2(1/dx² + 1/dy²)·u[i,j]. À la main sur la plaque u4 = [[0,0,0,0],[0,1,2,0],[0,3,4,0],[0,0,0,0]] avec dx = dy = 0.5 : l'intérieur vaut (4.0, −12.0, −28.0, −44.0) EXACTEMENT (ravel ligne-major). Les modes propres se factorisent : sin(2πi/47)·sin(3πj/47) sur la grille 46×46 (dx = dy = 1) a λ = −(4·sin²(2π/94) + 4·sin²(3π/94)) = −0.057921613617266166 (écart mesuré 1.97e-15) — et la croix est ISOTROPE par le calcul : lap(uᵀ) == lap(u)ᵀ à 0.0 près.</p><p><code>pas_chaleur_2d(u, rx, ry)</code> = u + rx·(lap X) + ry·(lap Y), vectorisé — identique à la double boucle à 0.0 près. Le bilan de masse se généralise : ΔS = −(rx·Σ bords haut/bas + ry·Σ bords gauche/droite), mesuré à 1.6986412276764895e-14 sur 100 pas (rx = ry = 0.2, bosse 46×46 centrée 23.5 σ = 3 : S₀ = 56.54866776461474 → S₁₀₀/S₀ = 0.996831334667279). Et la CONDITION : chaque direction impose r<sub>x</sub> ≤ 1/2 ET r<sub>y</sub> ≤ 1/2, mais le schéma 2D est PLUS EXIGEANT : la vraie frontière pratique est rx + ry ≤ 1/2. Mesuré sur 200 pas : rx = ry = 0.25 (somme 1/2, marginal) → max|u| = 0.08219420427649718, la bosse s'APLANIT ; rx = ry = 0.3 (somme 0.6) → max|u| = 12358179194.142311, EXPLOSE.</p>",
+      "consigne": "Implémentez <code>laplacien_2d(u, dx, dy)</code> — le stencil en croix, bords recopiés (copie puis slicing 2D) — et <code>pas_chaleur_2d(u, rx, ry)</code> — un pas FTCS 2D vectorisé (AUCUNE boucle sur i/j). Le test compare ta version vectorisée à une double boucle de référence.",
+      "depart": "../content/lecons/ch9_l5_depart.py",
+      "harness": "../content/lecons/ch9_l5_tests.py",
+      "sources": [
+        {
+          "id": "r.wiki-diff-finies",
+          "role": "Le laplacien stencil 5 points en croix et le passage aux variables multiples (référence principale, FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-conduction",
+          "role": "La plaque 2D qui s'uniformise — l'image physique du labo (FR, reformulée)"
+        },
+        {
+          "id": "r.numerical-tours",
+          "role": "Les expériences numériques 2D vectorisées (diffusion observée sur grille) — l'esprit du labo (EN)"
+        }
+      ],
+      "hints": [
+        "Indice 1 : laplacien_2d(u, dx, dy) : w = copie de u puis w[1:-1, 1:-1] = ((u[:-2, 1:-1] + u[2:, 1:-1]) / dx**2 + (u[1:-1, :-2] + u[1:-1, 2:]) / dy**2 − 2.0 * (1.0/dx**2 + 1.0/dy**2) * u[1:-1, 1:-1]) — le cadre de w reste celui de u.",
+        "Indice 2 : pas_chaleur_2d(u, rx, ry) : s = copie puis s[1:-1, 1:-1] = u[1:-1, 1:-1] + rx*(u[:-2, 1:-1] − 2.0*u[1:-1, 1:-1] + u[2:, 1:-1]) + ry*(u[1:-1, :-2] − 2.0*u[1:-1, 1:-1] + u[1:-1, 2:]) — PAS de boucle : le slicing 2D fait tout.",
+        "Indice 3 : le bilan 2D : prevu = -(rx * (avant[1, 1:-1].sum() + avant[-2, 1:-1].sum()) + ry * (avant[1:-1, 1].sum() + avant[1:-1, -2].sum())) — l'anneau : les DEUX lignes intérieures de bord et les DEUX colonnes (sans recouvrir les coins, qui ne bougent jamais)."
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Le diagnostic CFL complet : deux schémas, une seule loi",
+    "theorie_html": "<p>La chaleur et l'onde ont défilé côte à côte — même grille (50 points, dx = 1/49), même bosse gaussienne (centre 24.5, σ = 3, bords nuls), deux DESTINS. Il reste à assembler le RAPPORT DE DIAGNOSTIC complet : en un seul appel, faire tourner les DEUX schémas n pas et rendre le tableau de bord de von Neumann de chacun — g_pire, amplitude finale, énergie de l'onde, verdict.</p><p>Les dix cases racontent la même expérience vue par deux schémas. À R = 0.45, C = 0.9, 200 pas : u₀ a S₀ = 7.519884823892993 et max₀ = 0.9862071167439163. La CHALEUR s'aplanit et fuit : amplitude finale 0.2201342535454952 (max 0.21709796748567706 resté au centre, fin_chaleur[41] = 0.09298359912833389), g_pire = 0.9981508534753027 < 1 — verdict \"stable\". L'ONDE se translate : amplitude 0.5020217357794143, le pic est ARRIVÉ à l'index 41 (fin_onde[41] = 0.4950974085857923, fin_onde[24] = 3.5832102532630896e-05 : le centre d'origine est vide), g_pire = 1.0 EXACT (C ≤ 1), E_fin/E₀ = 1.0000000000000009 — verdict \"stable\". Le MIROIR C = 1.05 (les mêmes 200 pas) : g_pire_onde = 1.8709944668355825, amplitude 1.4827336511552984e+37, verdict \"instable\" — et g_pire_chaleur IMMUABLE (la chaleur n'a rien vu). Et l'inverse : à r = 0.51, c'est la chaleur qui casse (g_pire = 1.037904300605343, verdict \"instable\") pendant que l'onde reste \"stable\". Les deux conditions NE SE MÉLANGENT PAS : r ≤ 1/2 pour la parabole, C ≤ 1 pour l'hyperbole.</p>",
+    "consigne": "Recopiez <code>pas_diffusion</code> (Ch. 3), <code>pas_onde</code>, <code>rho_onde</code> et <code>energie_onde</code> (leçon 4) ; implémentez <code>diagnostic_cfl(r=R_DEFI, C=C_DEFI, n_pas=N_PAS_DEFI)</code> (constantes IMPOSÉES : R_DEFI = 0.45, C_DEFI = 0.9, N_PAS_DEFI = 200, NX_DEFI = 48, SIGMA_DEFI = 3.0 — grille de 50 points, dx = 1/49, bosse bords nuls) qui renvoie le dictionnaire de DIX clés : <code>{\"r\", \"C\", \"n_pas\", \"g_pire_chaleur\", \"g_pire_onde\", \"amplitude_chaleur\", \"amplitude_onde\", \"energie_onde\", \"verdict_chaleur\", \"verdict_onde\"}</code> — écho des paramètres, g_pire = max_k sur la plage k = 1..48 (facteur de la chaleur, rho_onde de l'onde), amplitudes finales normalisées par max|u₀|, énergie E_fin/E₀, verdicts \"stable\"/\"instable\" via r ≤ 0.5 et C ≤ 1.0. Ce défi débloque le chapitre 10.",
+    "depart": "../content/lecons/ch9_defi_depart.py",
+    "harness": "../content/lecons/ch9_defi_tests.py",
+    "sources": [
+      {
+        "id": "r.wiki-cfl",
+        "role": "La condition de Courant–Friedrichs–Lewy : le seuil dimensionnel des schémas explicites (référence principale, FR, reformulée)"
+      },
+      {
+        "id": "r.mit-18336",
+        "role": "L'analyse de von Neumann des deux familles (parabolique et hyperbolique) — les facteurs G et ρ côte à côte (EN, reformulée)"
+      },
+      {
+        "id": "r.fdmbook",
+        "role": "La chaleur ET l'onde traitées dans le même ouvrage, avec leurs conditions de stabilité respectives (EN, reformulées)"
+      }
+    ],
+    "hints": [
+      "Indice 1 : recopie tes outils : pas_diffusion (Ch. 3), pas_onde + rho_onde + energie_onde (leçon 4) — diagnostic_cfl ne réinvente RIEN : la bosse u0 = np.exp(-0.5*((np.arange(NX_DEFI+2) − (NX_DEFI+1)/2.0)**2)/SIGMA_DEFI**2) puis u0[0] = u0[-1] = 0.0.",
+      "Indice 2 : les g_pire sont des MAX sur k = 1..NX_DEFI : g_pire_chaleur = max(abs(1.0 − 4.0*r*sin(math.pi*k/(NX_DEFI+1.0)/2.0)**2) for k in range(1, NX_DEFI+1)) ; g_pire_onde = max(rho_onde(C, math.pi*k/(NX_DEFI+1.0)) for k in range(1, NX_DEFI+1)) — la plage COMPLÈTE, pas k = 1 seul.",
+      "Indice 3 : les verdicts sont des CHAÎNES figées : \"stable\" si r <= 0.5 sinon \"instable\" (idem C <= 1.0) — pas d'autre formulation : le test compare les chaînes exactes."
+    ]
+  },
+  "suivant": {
+    "chapitre": 10,
+    "titre": "Équation de Schrödinger dépendante du temps (1D)",
+    "banniere": "Chapitre 9 validé 🎉 — les EDP sont en place : le schéma FTCS de la chaleur (recopié du Ch. 3) LISSE et FUIT (bilan de masse ΔS = −r·(u₁ + u_J) exact à 1.9e-15, bosse décentrée S₆₀/S₀ = 0.8687 — 13 % fuient par les bords, et u₁ monte ×38 : la chaleur arrive au bord avant de sortir), le sauteur de l'onde TRANSLATE à C = 1 (u¹⁰[34] = g[24] au bit près) et CONSERVE l'énergie en forme décalée (dérive 4.8e-15 sur 400 pas — la forme moyenne dérive 5.35e-2 et a été rejetée), et von Neumann rend les frontières ANALYTIQUES : G(r, β) = 1 − 4r·sin²(β/2) donne r ≤ 1/2 (G(0.25, π) = 0.0 pile, croissances == |G|ⁿ aux bits près, la bisection du Ch. 3 expliquée : r* = 0.5007000294168192), ρ(C, β) = 1 exact si C ≤ 1 sinon l'explosion (×9.7e9 en 100 pas à C = 1.05). En 2D, le laplacien en croix obéit à rx + ry ≤ 1/2 — plus dur que la 1D (0.3+0.3 explose à 1.24e10). Le diagnostic CFL complet : chaleur aplanie (amplitude 0.2201), onde translatée (pic à l'index 41, E/E₀ = 1.0000000000000009), miroir C = 1.05 instable sans toucher la chaleur — deux schémas, deux conditions qui ne se mélangent pas. Le Chapitre 10 « Équation de Schrödinger dépendante du temps (1D) » arrive avec son labo : propagation d'un paquet d'onde gaussien, puits de potentiel et effet tunnel à travers une barrière."
+  }
+}

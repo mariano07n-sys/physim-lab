@@ -1,0 +1,182 @@
+{
+  "chapitre": 14,
+  "titre": "Simulation quantique à grande échelle",
+  "labo_type": "moniteur",
+  "duree_estimee": "≈ 2 h 30",
+  "objectif": "À la fin du chapitre : montrer le MUR avant de le contourner — l'espace de Hilbert de N qubits DOUBLE à chaque qubit ajouté (2^N amplitudes complexes, 16·2^N octets en complex128 — échelle EXACTE : 1 Gio à N = 26, 1 Tio à N = 36, 1 Pio à N = 46 ; depasse(30, 16) False AU BIT, (31, 16) True, (30, 8) True, (20, 16) False ; facteur_qubit = 2.0 pile), assembler cet espace par le produit tensoriel (dim(E ⊗ F) = dim(E)·dim(F) ; np.kron : [1, 2] ⊗ [3, −1] = [3, −1, 6, −2] ; l'⊗ n'est PAS symétrique : kron(H2, I2) agit sur le PREMIER facteur — |00⟩ → [0.7071067811865475, 0.0, 0.7071067811865475, 0.0] ; etat_base(n) : len 2^N, nnz 1 — SPARSE par nature ; PIÈGE flottant du 1/√2 : math.sqrt(0.5) = 0.7071067811865476 CONTRE 1.0/math.sqrt(2.0) = 0.7071067811865475 — un ULP, frère du 1−0.95 d'Amdahl), puis dérouler les DEUX échappatoires : les matrices creuses (CSR à la main : donnees / indices / indptr, matvec par TRANCHE O(nnz) — témoins EXACTS [2, 9, 13] (nnz 5) et [4, 8, 12, 11] (nnz 10) ; tridiagonale de liaison diag 2.0 / hors-diag 1.0 : nnz = 3d−2 — 22 à d = 8, 12286 à d = 4096, 49150 à d = 16384 construite en ~0.04 s (jamais ancré) ; matvec(ham(8), ones) = [3, 4, 4, 4, 4, 4, 4, 3] ; ratio_dense_creuse(d) = d²/(3d−2) : 33.557046979865774 à d = 100, 3333.555570371358 à d = 10000 — croissante) et les réseaux de tenseurs (l'MPS à bonds bornés : bond_i = min(2^i, 2^(n−i), χ) — planning symétrique [2, 4, 2] à n = 4, [2, 4, 8×5, 4, 2] à n = 10, plafond min(2^(n//2), χ) ; paramètres Σ pré·2·b avec pré_0 = 1 : 36 / 676 / 1956 / 3236 à n = 4 / 10 / 20 / 30 (χ = 8), HONNÊTETÉ : gain(4, 8) = 0.4444444444444444 < 1 — l'MPS PAIE l'entête de structure — puis 1.514792899408284 / 536.0817995910021 / 331811.4412855377 : l'exponentiel s'effondre face au polynôme n·χ²), et la MESURE de l'empreinte (sys.getsizeof : 16k PLUS une ENTÊTE CONSTANTE à toutes les tailles — 56 octets dans le bac-à-sable Pyodide NumPy 1.26.4, SONDE stable en deux passes, 112 en CPython local : la CONSTANCE est ancrée, JAMAIS la valeur ; nbytes == le modèle AU BIT (16384 à k = 1024, itemsize 16) ; ratio mesuré d'un doublement : 1.99 < ratio_mesure(10) < 2.0, croissant vers 2 — le MODÈLE double pile (2.0) ; tracemalloc FONCTIONNE dans le sandbox (sonde) : pic ≥ taille des données, décroissance après del — structure seule, valeurs jamais ancrées). Le mini-défi rapport(n=14, chi=8, gib=8) chaîne le TOUT en DIX clés : amplitudes 16384, octets 262144, depasse False, nnz_base 1 PAR CONSTRUCTION (etat_base(12) → nnz 1), nnz_hamil 49150 PAR FORMULE (3·2^14−2, joignable par construction : hamiltonien_liaison(16384) → nnz 49150), bonds_max 8, parametres_mps 1188, gain 13.79124579124579, entete constante locale, facteur_qubit 2.0 ; miroirs : n = 10 → (1024, 16384, False, 3070, 676, 1.514792899408284) ; n = 30 → (1073741824, 17179869184, True, 3221225470, 3236, 331811.4412855377) — RIEN n'est construit à n = 30 (16·2^30 octets : refus) ; χ = 16 → (16, 3748, 4.371398078975454) ; gib = 16 & n = 30 → False. Le labo « Moniteur d'empreinte » (événementiel SANS rAF) affiche les barres log du dense (16·2^N) contre l'MPS (16·paramètres) avec les marques 1 Gio / 1 Tio / 1 Pio, et fait vivre la porte H sur TOUTES les qubits : ops = n·2^(n−1) compteur EXACT (32 à n = 4, 5120 à n = 10), ms = performance.now() JAMAIS ancré, et l'HONNÊTETÉ DU REFUS — au-delà de N = 22 (16·2^N > 67108864), l'allocation est refusée : bandeau « MUR » ; noyau JS Math.sqrt UNIQUEMENT (sn(4) = 0.25000000000000006, sn(10) = 0.03125000000000001, norme² = 1.0000000000000004), pont bit-exact contre le miroir Python.",
+  "progression_total": 6,
+  "temps_execution_max_s": 4,
+  "suivant": {
+    "chapitre": 15,
+    "titre": "Projet de spécialisation au choix",
+    "banniere": "Chapitre 14 validé 🎉 — le rapport d'empreinte est complet : 16384 amplitudes pour 14 qubits (256 Kio, sous le seuil de 8 Gio), l'état de base creux à UN non-nul et le hamiltonien de liaison à 49150 non-nuls (formule 3·2^N−2 JOINT la construction), l'MPS à bonds plafonnés tient en 1188 paramètres (gain ×13.79124579124579) contre le mur exponentiel, et l'entête mesurée reste CONSTANTE — le mur 2^N se contourne par le creux et les réseaux de tenseurs. Prochaine étape : le Ch. 15 — Projet de spécialisation au choix."
+  },
+  "lecons": [
+    {
+      "id": "l1",
+      "titre": "Le mur exponentiel",
+      "theorie_html": "<p>L'espace de Hilbert de N qubits a <strong>2^N amplitudes</strong> complexes — et une amplitude complex128 (deux float64) pèse 16 octets : l'état coûte <strong>16·2^N octets</strong>. Le compte est exact et brutal : N = 10 → 16384 (16 Kio), N = 20 → 16777216 (16 Mio), N = 30 → 17179869184 (16 Gio), N = 31 → 34359738368 (32 Gio). Le test d'empreinte <code>depasse(n, gib)</code> compare au seuil <code>gib·1073741824</code> (1 Gio = 2^30 = 1073741824 octets, ENTIER exact) : une machine à 16 Gio stocke N = 30 PILE — <code>depasse(30, 16)</code> est False <strong>au bit</strong> (16·2^30 == 16·1073741824) mais refuse N = 31 (True) ; à 8 Gio, N = 30 est déjà refusé (True) ; N = 20 (16 Mio) passe partout (False) et l'échelle complète : 1 Gio à N = 26 (<code>depasse(26, 1)</code> False pile au seuil, <code>depasse(27, 1)</code> True), 1 Tio à N = 36, 1 Pio à N = 46 (2^50 = 1125899906842624). Et le mécanisme du mur : <code>facteur_qubit(n) = 2^n/2^(n−1) = 2.0</code> EXACT — chaque qubit DOUBLa tout. C'est la croissance exponentielle appliquée à la mémoire : aucune astuce de codage ne l'aplaniit, on la CONTOURNE (matrices creuses, réseaux de tenseurs) — mais on la MESURE d'abord.</p>",
+      "consigne": "Implémentez <code>amplitudes(n)</code> — 2**n — <code>octets_etat(n)</code> — 16·2**n — <code>depasse(n, gib)</code> — octets_etat(n) &gt; gib·1073741824 — et <code>facteur_qubit(n)</code> — amplitudes(n)/amplitudes(n−1).",
+      "depart": "../content/lecons/ch14_l1_depart.py",
+      "harness": "../content/lecons/ch14_l1_tests.py",
+      "hints": [
+        "Indice 1 : amplitudes(n) : return 2 ** n — la puissance EST entière : 2**40 dépasse 32 bits, Python gère les grands entiers nativement.",
+        "Indice 2 : octets_etat(n) : return 16 * 2 ** n — une amplitude complex128 = DEUX float64 = 16 octets ; 16·2**30 = 17179869184.",
+        "Indice 3 : depasse(n, gib) : return octets_etat(n) > gib * 1073741824 — 1 Gio = 2**30 octets ; depasse(30, 16) est False AU BIT (16·2**30 == 16·1073741824), depasse(31, 16) True, depasse(26, 1) False PILE au seuil (16·2**26 == 1073741824)."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-croissance",
+          "role": "La croissance ×2 à chaque pas (progression géométrique, « explosion exponentielle et ses limites ») : la leçon la fait VIVRE sur l'espace de Hilbert (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-qubit",
+          "role": "Le qubit, l'unité du compte : chaque qubit DOUBLE l'espace (2^N amplitudes) — le mécanisme du mur (FR, reformulé)"
+        },
+        {
+          "id": "r.preskill",
+          "role": "La simulation quantique à grande échelle et son coût mémoire : le mur 2^N que les simulateurs réels affrontent (EN, reformulé)"
+        }
+      ]
+    },
+    {
+      "id": "l2",
+      "titre": "Le produit tensoriel : assembler l'espace",
+      "theorie_html": "<p>La dimension d'un produit tensoriel est le <strong>PRODUIT</strong> des dimensions : dim(E ⊗ F) = dim(E)·dim(F) — l'espace de N qubits est C² ⊗ … ⊗ C² (N fois) = 2^N. En pratique : <code>np.kron</code>. [1, 2] ⊗ [3, −1] = [3, −1, 6, −2] — CHAQUE élément du premier facteur × TOUS ceux du second, taille 2·2 = 4. Et l'⊗ n'est PAS symétrique : kron(H2, I2) place H sur le <strong>PREMIER</strong> facteur — appliquée à |00⟩ (etat_base(2)), elle donne [s', 0, s', 0] où s' = 1/√2. PIÈGE flottant (frère du 1−0.95 d'Amdahl) : 1.0/math.sqrt(2.0) = 0.7071067811865475 CONTRE math.sqrt(0.5) = 0.7071067811865476 — un ULP d'écart entre deux chemins vers la « même » constante. La chaîne de kron assemble l'espace : <code>etat_base(n)</code> = kron répété de [1, 0] — longueur 2^n mais <strong>nnz = 1</strong> : l'état de base est SPARSE par nature (etat_base(12) : len 4096, un seul non-nul). Le produit de DEUX vecteurs non triviaux, lui, est dense dans son support : nnz(kron([1, 2], [3, −1])) = 4. Ce que l'⊗ ne donne pas : l'INTRICATION — (|00⟩ + |11⟩)/√2 ne se factorise en AUCUN a ⊗ b (les paires intriquées projetées derrière les MPS de la leçon 4). L'assemblage par kron est le CONSTRUCTEUR de l'espace 2^N que le reste du chapitre va compter, creuser et factoriser.</p>",
+      "consigne": "Implémentez <code>dim_totale(d1, d2)</code> — d1·d2 — <code>kron(a, b)</code> — np.kron des tableaux float64 — <code>etat_base(n)</code> — chaîne de kron de [1, 0] — et <code>nnz(psi, eps)</code> — le compte des |v| STRICTEMENT supérieurs à eps.",
+      "depart": "../content/lecons/ch14_l2_depart.py",
+      "harness": "../content/lecons/ch14_l2_tests.py",
+      "hints": [
+        "Indice 1 : kron(a, b) : return np.kron(np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64)) — le PREMIER facteur est la boucle extérieure : kron([1, 2], [3, −1]) = [3, −1, 6, −2].",
+        "Indice 2 : etat_base(n) : psi = np.array([1.0, 0.0]) ; for _ in range(n − 1) : psi = np.kron(psi, np.array([1.0, 0.0])) — len = 2^n, un SEUL non-nul.",
+        "Indice 3 : PIÈGE : 1.0/math.sqrt(2.0) = 0.7071067811865475 mais math.sqrt(0.5) = 0.7071067811865476 — les deux sont « 1/√2 », ils diffèrent d'un ULP ; le noyau du labo utilise Math.sqrt(0.5) DES DEUX CÔTÉS (Python ↔ JS) pour rester au bit."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-produit-t",
+          "role": "dim(E ⊗ F) = dim(E)·dim(F), l'associativité et la NON-symétrie de l'⊗ — l'assemblage de l'espace de N qubits (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-hilbert",
+          "role": "L'espace de Hilbert : le décor 2^N de tout le chapitre, compté ici (FR, reformulé)"
+        },
+        {
+          "id": "r.wiki-intrication",
+          "role": "Ce que l'⊗ ne capte pas : les états NON factorisables — (|00⟩ + |11⟩)/√2, les paires intriquées projetées derrière les MPS (FR, reformulé)"
+        }
+      ]
+    },
+    {
+      "id": "l3",
+      "titre": "Les matrices creuses",
+      "theorie_html": "<p>Un hamiltonien réaliste ne remplit PAS la matrice : la chaîne 1D à liaison (diagonale 2.0, hors-diagonale 1.0) n'a que <strong>3d−2 non-nuls</strong> contre d² au dense — 49150 contre 268435456 à d = 16384. Le CSR (compressed sparse row) stocke TROIS tableaux : <code>donnees</code> (les valeurs), <code>indices</code> (la colonne de chacune), <code>indptr</code> (où commence chaque ligne) — nnz = indptr[-1]. <code>matvec</code> = Σ donnees[p]·v[indices[p]] sur la tranche [indptr[i], indptr[i+1]) — O(nnz) au lieu de O(d²) — avec des témoins EXACTS : 3×3 → [2, 9, 13] (nnz 5) et 4×4 → [4, 8, 12, 11] (nnz 10). La construction elle-même est LINÉAIRE : hamiltonien_liaison(16384) se construit en ~0.04 s (mesurée au perf_counter, JAMAIS ancrée). L'économie se chiffre : <code>ratio_dense_creuse(d)</code> = d²/(3d−2) = 33.557046979865774 à d = 100, 3333.555570371358 à d = 10000 — elle GRANDIT avec d (ratio(10000) &gt; ratio(100)). C'est le FORMAT de scipy.sparse (cité : même partition données/indices/indptr, boîte à outils réelle de l'écosystème — le sandbox code le CONCEPT, la doc montre l'OUTIL). PIÈGE honnête : un matvec qui ignore la TRANCHE (chaque ligne additionne tous les non-nuls) ou la COLONNE (v[p] sans indices) lit le dense et casse TOUS les témoins — le format n'est qu'un contrat si on le respecte.</p>",
+      "consigne": "Implémentez <code>matvec(donnees, indices, indptr, v)</code> — Σ sur la tranche — <code>nnz_csr(indptr)</code> — int(indptr[-1]) — <code>hamiltonien_liaison(d)</code> — diagonale 2.0, hors-diagonale 1.0 — et <code>ratio_dense_creuse(d)</code> — d²/(3d−2).",
+      "depart": "../content/lecons/ch14_l3_depart.py",
+      "harness": "../content/lecons/ch14_l3_tests.py",
+      "hints": [
+        "Indice 1 : matvec : for p in range(indptr[i], indptr[i + 1]) : som += donnees[p] * v[indices[p]] — la TRANCHE de ligne, et la COLONNE vient d'indices : ignorer la tranche ou indices = lire le dense.",
+        "Indice 2 : hamiltonien_liaison(d) : i == 0 → donnees [2.0, 1.0] à indices [0, 1] ; i == d−1 → [1.0, 2.0] à [d−2, d−1] ; sinon [1.0, 2.0, 1.0] à [i−1, i, i+1] ; indptr.append(len(donnees)) après CHAQUE ligne — nnz = 3d−2.",
+        "Indice 3 : ratio_dense_creuse(d) : return d * d / (3 * d - 2) — le dense coûte d², le creux 3d−2 : 33.557046979865774 à d = 100, 3333.555570371358 à d = 10000 — l'économie grandit avec d."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-creuse",
+          "role": "Le stockage CSR (données / indices / indptr) et le gain O(nnz) contre O(d²) — la leçon le construit à la main (FR, reformulé)"
+        },
+        {
+          "id": "r.scipy-sparse",
+          "role": "La boîte à outils CSR de l'écosystème : le MÊME format que le CSR codé dans la leçon (le sandbox implémente le concept, la doc montre l'outil) (EN, cité)"
+        },
+        {
+          "id": "r.wiki-complexite",
+          "role": "Le coût en ESPACE, l'autre axe de la complexité : 3d−2 non-nuls contre d² valeurs (FR, reformulé)"
+        }
+      ]
+    },
+    {
+      "id": "l4",
+      "titre": "Les réseaux de tenseurs",
+      "theorie_html": "<p>Le dense 2^N est intouchable au-delà de ~30 qubits (16 Gio d'état). L'MPS (matrix product state) <strong>FACTORISE</strong> : ψ = A₁A₂…Aₙ, chaque Aᵢ un tenseur à trois indices (gauche, physique 2, droite) reliés par des <strong>BONDS</strong> de dimension χ. Pour une chaîne OUVERTE, le bond au site i vaut <strong>min(2^i, 2^(n−i), χ)</strong> : il monte 2, 4, 8… jusqu'au plafond min(2^(n//2), χ), puis redescend symétriquement — bonds(4, 8) = [2, 4, 2], bonds(10, 8) = [2, 4, 8, 8, 8, 8, 8, 4, 2]. Le compte de paramètres : <strong>Σ pré·2·b</strong> (pré = bond d'ENTRÉE, 1 pour le premier site, puis le bond précédent) : params(4, 8) = 1·2·2 + 2·2·4 + 4·2·2 = 36 ; params(10, 8) = 676 contre n·2·χ² = 1280 « naïfs » (le compte d'un tenseur dense par site) ; params(30, 8) = 3236 contre 1073741824 amplitudes denses : <strong>gain 331811.4412855377</strong>. HONNÊTETÉ ancrée : à n = 4, gain = 16/36 = 0.4444444444444444 &lt; 1 — l'MPS PAIE l'entête de structure, il ne devient rentable que quand 2^n dépasse le polygone n·χ² (gain(10, 8) = 1.514792899408284, gain(20, 8) = 536.0817995910021). Et χ n'est pas gratuit : χ mesure le degré d'intrication stocké — les états volumineusement intriqués exigent un grand χ (Orús, tensornetwork.org, TeNPy cités ; les PEPS du réseau 2D sont le prolongement naturel des paires intriquées de la leçon 2).</p>",
+      "consigne": "Implémentez <code>bonds_exact(n, chi)</code> — [min(2^i, 2^(n−i), χ) pour i ∈ 1..n−1] — <code>parametres_mps(n, chi)</code> — Σ pré·2·b — <code>parametres_naifs(n, chi)</code> — n·2·χ² — et <code>gain(n, chi)</code> — 2^n/params.",
+      "depart": "../content/lecons/ch14_l4_depart.py",
+      "harness": "../content/lecons/ch14_l4_tests.py",
+      "hints": [
+        "Indice 1 : bonds_exact(n, chi) : return [min(2 ** i, 2 ** (n - i), chi) for i in range(1, n)] — n−1 bonds, le pic vaut min(2**(n//2), χ).",
+        "Indice 2 : parametres_mps(n, chi) : total = 0 ; pre = 1 ; for b in bonds_exact(n, chi) : total += pre * 2 * b ; pre = b — le PRÉ-bond du premier site est 1 : à n = 4, 1·2·2 + 2·2·4 + 4·2·2 = 36.",
+        "Indice 3 : gain(n, chi) : return 2 ** n / parametres_mps(n, chi) — FLOTTANT : 16/36 = 0.4444444444444444 < 1 (l'MPS PAIE la structure) ; 2**30/3236 = 331811.4412855377 (l'exponentiel s'effondre)."
+      ],
+      "sources": [
+        {
+          "id": "r.wiki-mps",
+          "role": "La décomposition matrix product state et la dimension de BOND : le planning min(2^i, 2^(n−i), χ) (EN, reformulé)"
+        },
+        {
+          "id": "r.wiki-tenseurs",
+          "role": "Factoriser de TRÈS grands tenseurs en réseaux de petits : la promesse que la leçon chiffre (polynôme n·χ² contre exponentiel 2^N) (EN, reformulé)"
+        },
+        {
+          "id": "r.orus",
+          "role": "L'introduction nontechnique aux MPS/PEPS (arXiv 1306.2164) — la synthèse derrière la leçon 4 (EN, cité)"
+        },
+        {
+          "id": "r.tensornetwork",
+          "role": "Les diagrammes de tenseurs et les familles de réseaux (MPS/TT, MPO, PEPS) — la lecture visuelle (EN, cité)"
+        },
+        {
+          "id": "r.tenpy",
+          "role": "L'OUTIL réel des réseaux de tenseurs (MPS, MPO, DMRG, TEBD) : l'échelle au-dessus du sandbox — la leçon enseigne le COMPTE, pas la bibliothèque (EN, cité)"
+        }
+      ]
+    },
+    {
+      "id": "l5",
+      "titre": "Le moniteur : mesurer l'empreinte",
+      "theorie_html": "<p>Le MODÈLE dit 16·2^N octets ; la MESURE dit <code>sys.getsizeof(np.zeros(k, np.complex128))</code> — sondée DEUX passes identiquement (structure) : 16·k PLUS une <strong>ENTÊTE constante</strong> (k = 1 → 72, 1024 → 16440 = 16384 + 56, 65536 → 1048632 = 1048576 + 56 dans le bac-à-sable Pyodide NumPy 1.26.4). L'entête est CONSTANTE à toutes les tailles sondées — mais sa VALEUR dépend de l'environnement (112 en CPython local) : on ancre la <strong>CONSTANCE</strong>, JAMAIS la valeur. <code>nbytes</code>, lui, est le modèle EXACT : np.zeros(1024, complex128).nbytes == 16384. La conséquence visible : le ratio mesuré d'un doublement tombe SOUS 2.0 — l'entête mange le doublement aux petites tailles : ratio_mesure(10) ∈ ]1.99, 2.0[ et croît vers 2 (ratio_mesure(20) &gt; ratio_mesure(10), toujours &lt; 2.0) ; le MODÈLE, lui, double PILE : octets_etat(11)/octets_etat(10) == 2.0. Et <code>tracemalloc</code> (sonde exécutée avant rédaction : FONCTIONNE dans le sandbox) suit le PIC : peak ≥ taille des données allouées, et retombe après <code>del</code> — la structure est le contrat, les valeurs (base, pic, courant) dépendent de l'allocateur et ne sont JAMAIS ancrées. Le moniteur du labo affichera ces deux courbes : le modèle qui double et la mesure qui le suit d'un cheveu constant.</p>",
+      "consigne": "Implémentez <code>poids_modele(k)</code> — 16·k — <code>octets_tableau(k)</code> — int(sys.getsizeof(np.zeros(k, np.complex128))) — <code>entete_octets(k)</code> — octets − poids — et <code>ratio_mesure(nq)</code> — octets_tableau(2^(nq+1))/octets_tableau(2^nq).",
+      "depart": "../content/lecons/ch14_l5_depart.py",
+      "harness": "../content/lecons/ch14_l5_tests.py",
+      "hints": [
+        "Indice 1 : poids_modele(k) : return 16 * k — complex128 = 2 × float64 = 16 octets ; np.zeros(1024, dtype=np.complex128).nbytes == 16384 confirme le modèle.",
+        "Indice 2 : octets_tableau(k) : return int(sys.getsizeof(np.zeros(k, dtype=np.complex128))) — la mesure RÉELLE ; entete_octets(k) = octets − poids : CONSTANTE entre les tailles (56 dans ce bac-à-sable — mais ne TESTEZ pas la valeur : elle dépend de l'environnement).",
+        "Indice 3 : ratio_mesure(nq) : return octets_tableau(2 ** (nq + 1)) / octets_tableau(2 ** nq) — la mesure d'un doublement ; elle tombe SOUS 2.0 parce que l'entête (56 octets ici) pèse plus lourd aux petites tailles."
+      ],
+      "sources": [
+        {
+          "id": "r.py-sys",
+          "role": "sys.getsizeof : le poids RÉEL d'un objet en octets — 16k PLUS une entête CONSTANTE (56 dans le bac-à-sable — sonde, 112 en CPython local : la CONSTANCE est ancrée, jamais la valeur) (EN, reformulé)"
+        },
+        {
+          "id": "r.py-tracemalloc",
+          "role": "Suivre les allocations et le PIC — sondé DANS le sandbox (fonctionne) : pic ≥ taille des données, décroissance après del, structure seule (EN, reformulé)"
+        }
+      ]
+    }
+  ],
+  "minidefi": {
+    "id": "defi",
+    "titre": "Le rapport d'empreinte complet",
+    "theorie_html": "<p>Tout le chapitre tient dans <strong>UN appel</strong>. <code>rapport(n=14, chi=8, gib=8)</code> chiffre le <strong>MUR</strong> (amplitudes, octets, depasse), le <strong>CREUX</strong> (nnz_base par CONSTRUCTION — l'état de base a UN non-nul, jamais de build à n grand ; nnz_hamil par FORMULE 3·2^n−2, cohérence prouvée par construction à d ≤ 16384), le <strong>RÉSEAU</strong> (bonds_max, parametres_mps, gain), la <strong>MESURE</strong> (entete — constante locale sur un PETIT tableau, ≥ 0) et le <strong>DOUBLEMENT</strong> (facteur_qubit) — et rapporte le TOUT en DIX clés. Le harnais recalcule les dix clés avec ses PROPRES recopies des briques (oracle indépendant) et vérifie les DEUX cohérences par construction : nnz(etat_base(12), 1e-12) == 1 et nnz_csr(hamiltonien_liaison(16384)[2]) == 49150 (à n = 14). À n = 30, rien n'est construit (2^30 amplitudes : refus) — formules seules : l'honnêteté du rapport.</p><p>Défaut (n = 14, χ = 8, gib = 8) : amplitudes = 16384, octets = 262144 (256 Kio), depasse = False, nnz_base = 1, nnz_hamil = 49150, bonds_max = 8, parametres_mps = 1188, gain = 13.79124579124579 (16384/1188), entete = constante locale, facteur_qubit = 2.0. Les miroirs : n = 10 → amplitudes 1024, octets 16384, depasse False, nnz_hamil 3070, params 676, gain 1.514792899408284 ; n = 30 → amplitudes 1073741824, octets 17179869184, depasse True (16 Gio d'état), nnz_hamil 3221225470 (FORMULE SEULE), params 3236, gain 331811.4412855377 ; χ = 16 → bonds_max 16, params 3748, gain 4.371398078975454 (plus d'intrication stockée = plus de paramètres) ; gib = 16 &amp; n = 30 → depasse False (le seuil monte avec la machine).</p>",
+    "consigne": "Recopiez des leçons 1-5 : <code>amplitudes</code>, <code>octets_etat</code>, <code>depasse</code>, <code>facteur_qubit</code>, <code>etat_base</code>, <code>nnz</code>, <code>nnz_csr</code>, <code>hamiltonien_liaison</code>, <code>bonds_exact</code>, <code>parametres_mps</code>, <code>poids_modele</code>, <code>octets_tableau</code>, <code>entete_octets</code> (+ <code>ratio_mesure</code> si besoin) ; implémentez <code>rapport(n=14, chi=8, gib=8)</code> qui rend le dictionnaire de DIX clés : {\"amplitudes\" (2^n), \"octets\" (16·2^n), \"depasse\" (bool), \"nnz_base\" (1 — PAR CONSTRUCTION), \"nnz_hamil\" (3·2^n − 2 — FORMULE), \"bonds_max\" (min(2^(n//2), chi)), \"parametres_mps\", \"gain\" (flottant), \"entete\" (entete_octets(1024) — constante locale, ≥ 0), \"facteur_qubit\" (2.0).",
+    "depart": "../content/lecons/ch14_defi_depart.py",
+    "harness": "../content/lecons/ch14_defi_tests.py",
+    "hints": [
+      "Indice 1 : rapport(...) : les CLÉS d'abord (dict de dix), puis les valeurs : nnz_base = 1 PAR CONSTRUCTION (l'oracle vérifie avec etat_base(12)) ; nnz_hamil = 3 * 2 ** n − 2 PAR FORMULE (l'oracle vérifie avec hamiltonien_liaison(16384) à n = 14).",
+      "Indice 2 : bonds_max : min(2 ** (n // 2), chi) — le pic du planning ; gain : 2 ** n / parametres_mps(n, chi) — flottant ; depasse : octets_etat(n) > gib * 1073741824.",
+      "Indice 3 : entete : entete_octets(1024) — une MESURE sur un PETIT tableau (constante locale, ≥ 0) ; facteur_qubit : amplitudes(n)/amplitudes(n−1) = 2.0 — le doublement niveau modèle."
+    ],
+    "sources": [
+      {
+        "id": "r.wiki-croissance",
+        "role": "Le mur chiffré : amplitudes 16384, octets 262144, 1 Gio à N = 26 — le rapport le met en colonnes (FR, reformulé)"
+      },
+      {
+        "id": "r.wiki-creuse",
+        "role": "L'empreinte creuse : nnz_base 1 par CONSTRUCTION, nnz_hamil 49150 par FORMULE (3·2^N−2) — la formule joint la construction (FR, reformulé)"
+      },
+      {
+        "id": "r.wiki-mps",
+        "role": "L'empreinte réseau : bonds_max 8, 1188 paramètres, gain ×13.79124579124579 — le polynôme contre l'exponentiel (EN, reformulé)"
+      }
+    ]
+  }
+}
