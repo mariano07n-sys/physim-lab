@@ -438,3 +438,14 @@ Chapitre 16 (`SPEC_CH16.md` §5) :
 - Variables de l'apprenant persistant entre deux exécutions dans la même session moteur (reset du moteur = timeout). Idem prototype : acceptable.
 - Pyodide v0.26.4 épinglé : NumPy OK ; au fur et à mesure, les chapitres futurs (SciPy, sympy) chargeront leurs packages explicitement.
 - `[DÉCISIONS OUVERTE]` de `SPEC_CH01.md` non arbitrées : l'implémentation suit les choix par défaut marqués dans la spec.
+
+---
+
+## Étape 20 — Approfondissement pédagogique complet (version 1.1.0)
+
+- Audit initial (`AUDIT.md`), plan de réécriture (`PLAN_APPROFONDISSEMENT.md`), puis réécriture des 16 chapitres (`content/lecons.json` et `content/lecons_ch02.json` à `lecons_ch16.json`) pour le public débutant complet.
+- Chaque leçon et chaque mini-défi suivent le gabarit en 11 blocs : prérequis, pourquoi, intuition, définition rigoureuse, raisonnement pas à pas, exemples résolus, erreurs fréquentes, passage maths → informatique (pseudo-code, coût, stabilité), questions de vérification avec réponses, exercices progressifs sur 3 niveaux avec corrigés, récapitulatif.
+- Ajout de styles de présentation académique dans `app/styles.css` (classes `.cours-*`, tableaux, pseudo-code, blocs repliables, tailles de lecture et interlignes) ; aucune modification de `app.js`, des laboratoires, des codes de départ ni des tests.
+- Traçabilité mise à jour dans `INTEGRATION.md` : notions ajoutées, sources existantes inchangées, capsules internes pour les trous de ressources (Python/NumPy, nombres complexes, probabilités, Fourier), conventions explicitées (Ch. 5, 8, 9, 11–16).
+- Validation : 16/16 suites `selftest_chNN.py` passent, 0 erreur KaTeX sur les 16 fichiers JSON, smoke Electron desktop réussi.
+- Version desktop portée à `1.1.0` et nouveaux paquets `.deb` / `.exe` publiés dans la release `v1.1.0`.

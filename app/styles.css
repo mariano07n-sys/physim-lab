@@ -115,16 +115,83 @@ h1, h2, h3 { line-height: 1.25; }
 .etape-bouton:disabled { opacity: 0.45; cursor: not-allowed; }
 .etape-bouton.validee::after { content: " ✔"; color: var(--succes); }
 
-#lecontenu h2 { font-size: 1.05rem; margin: 6px 0; }
+#lecontenu h2 { font-size: 1.35rem; margin: 8px 0 10px; }
 #lecontenu .consigne {
   border-left: 3px solid var(--accent);
   padding: 6px 12px;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   border-radius: 0 6px 6px 0;
 }
-#lecontenu ul.sources-pedagogiques { padding-left: 18px; font-size: 0.85rem; }
+#lecontenu ul.sources-pedagogiques { padding-left: 18px; font-size: 0.9rem; }
 #lecontenu ul.sources-pedagogiques a { color: var(--accent); }
 .sous-titre-panneau { color: var(--texte-sec); font-size: 0.8rem; letter-spacing: 0.08em; margin-top: 14px; }
+
+/* ---------- Cours approfondi (gabarit pédagogique) ---------- */
+.cours-section { margin-top: 8px; }
+.cours-objectif { margin: 0 0 10px; font-size: 1rem; color: var(--texte-sec); }
+.cours-bloc {
+  min-width: 0;
+  border: 1px solid var(--panneau-bord);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  background: color-mix(in srgb, var(--panneau) 72%, transparent);
+  overflow-wrap: break-word;
+}
+.cours-bloc h3 { margin: 0 0 8px; font-size: 1.15rem; color: var(--accent-fort); }
+.cours-bloc h4 { margin: 12px 0 4px; font-size: 1.02rem; }
+.cours-bloc p, .cours-bloc li { line-height: 1.65; }
+.cours-bloc ul, .cours-bloc ol { padding-left: 22px; margin: 6px 0; }
+.cours-bloc li { margin: 4px 0; }
+.cours-definition { border-left: 4px solid var(--accent); }
+.cours-exemple { border-left: 4px solid var(--succes); }
+.cours-erreurs { border-left: 4px solid var(--echec); }
+.cours-algo, .cours-recap { border-left: 4px solid var(--texte-sec); }
+.cours-question { font-style: italic; }
+.cours-rappel {
+  font-size: 0.95rem;
+  color: var(--texte-sec);
+  border-left: 2px solid var(--panneau-bord);
+  padding-left: 10px;
+}
+.cours-suite { margin-bottom: 0; }
+.cours-bloc table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-size: 0.95rem;
+  display: block;
+  overflow-x: auto;
+}
+.cours-bloc th, .cours-bloc td {
+  border: 1px solid var(--panneau-bord);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.cours-bloc th { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+#lecontenu pre.pseudo-code {
+  margin: 8px 0;
+  padding: 10px 12px;
+  background: #0b0d12;
+  color: #d5e2f3;
+  border: 1px solid var(--panneau-bord);
+  border-radius: 8px;
+  font: 0.95rem/1.55 "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  overflow-x: auto;
+  white-space: pre;
+}
+body.clair #lecontenu pre.pseudo-code { background: #fbfcfe; color: #232833; }
+#lecontenu details {
+  margin: 8px 0;
+  padding: 6px 10px;
+  border: 1px dashed var(--panneau-bord);
+  border-radius: 6px;
+}
+#lecontenu summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+#lecontenu details[open] > summary { margin-bottom: 6px; }
+#lecontenu .etapes > li { margin-bottom: 8px; }
+#lecontenu .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
 
 /* ---------- B. Éditeur ---------- */
 #editeur-titre, #labo-titre, #editeur-actions {

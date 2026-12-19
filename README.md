@@ -4,13 +4,13 @@
 
 ![Aperçu de l'interface de physim-lab](docs/screenshot.png)
 
-> **Version 1.0.0 — prototype complet.** 16 chapitres, 598 tests unitaires,
+> **Version 1.1.0 — édition pédagogique approfondie.** 16 chapitres, 598 tests unitaires,
 > 31 contrôles négatifs probants, 16 suites de vérification, 8 ponts
 > Python↔JS bit-exacts. Application desktop Electron empaquetée en `.deb`
 > (Debian/Ubuntu) et en `.exe` portable (Windows x64).
 >
 > **Dépôt :** <https://github.com/mariano07n-sys/physim-lab> ·
-> **Paquets prêts à télécharger :** <https://github.com/mariano07n-sys/physim-lab/releases/tag/v1.0.0>
+> **Paquets prêts à télécharger :** <https://github.com/mariano07n-sys/physim-lab/releases/tag/v1.1.0>
 
 ---
 
@@ -58,6 +58,10 @@ clique dessus.
 
 - **16 chapitres progressifs** — 5 leçons et 1 mini-défi par chapitre, soit
   **96 étapes** ; chaque mini-défi débloque le chapitre suivant.
+- **Cours approfondi pour débutant** — chaque leçon suit 11 blocs : prérequis,
+  pourquoi, intuition, définition rigoureuse, raisonnement pas à pas, exemples
+  résolus, erreurs fréquentes, passage maths → informatique, questions de
+  vérification, exercices progressifs et récapitulatif.
 - **Python réel dans le navigateur** — Pyodide 0.26.4 + NumPy 1.26.4, exécuté
   dans un Web Worker isolé avec timeout de 12 secondes et réinitialisation du
   moteur en cas de boucle infinie.
@@ -109,19 +113,19 @@ spécifiées dans `SPEC_CH01.md` à `SPEC_CH16.md`.
 
 ### Paquet Debian / Ubuntu (`.deb`)
 
-Téléchargez `physim-lab_1.0.0_amd64.deb` depuis la
-[release v1.0.0](https://github.com/mariano07n-sys/physim-lab/releases/tag/v1.0.0)
+Téléchargez `physim-lab_1.1.0_amd64.deb` depuis la
+[release v1.1.0](https://github.com/mariano07n-sys/physim-lab/releases/tag/v1.1.0)
 (ou construisez-le localement, voir plus bas). Le paquet est construit pour
 **amd64** (x86-64) :
 
 ```bash
-sudo apt install ./dist/physim-lab_1.0.0_amd64.deb
+sudo apt install ./dist/physim-lab_1.1.0_amd64.deb
 ```
 
 Ou, si `apt` n'est pas utilisé directement :
 
 ```bash
-sudo dpkg -i dist/physim-lab_1.0.0_amd64.deb
+sudo dpkg -i dist/physim-lab_1.1.0_amd64.deb
 sudo apt-get -f install
 ```
 
@@ -140,8 +144,8 @@ les dépendances Electron usuelles (`libgtk-3-0`, `libnss3`, `libxss1`,
 
 ### Windows (`.exe` portable)
 
-`physim-lab-1.0.0-windows-x64-portable.exe` (disponible dans la
-[release v1.0.0](https://github.com/mariano07n-sys/physim-lab/releases/tag/v1.0.0))
+`physim-lab-1.1.0-windows-x64-portable.exe` (disponible dans la
+[release v1.1.0](https://github.com/mariano07n-sys/physim-lab/releases/tag/v1.1.0))
 est un exécutable **portable x64** : aucun installateur ni droit administrateur
 n'est nécessaire, il suffit de le lancer. Il embarque l'application complète et
 fonctionne hors-ligne.
@@ -181,8 +185,8 @@ Prérequis pour le développement et la construction :
 npm install
 npm start          # lance l'application Electron en mode développement
 npm run smoke      # test de fumée automatique (16 chapitres + Pyodide/NumPy)
-npm run dist:linux # construit dist/physim-lab_1.0.0_amd64.deb
-npm run dist:win   # construit dist/physim-lab-1.0.0-windows-x64-portable.exe
+npm run dist:linux # construit dist/physim-lab_1.1.0_amd64.deb
+npm run dist:win   # construit dist/physim-lab-1.1.0-windows-x64-portable.exe
 npm run dist       # construit les deux paquets
 ```
 
@@ -379,20 +383,20 @@ npm run dist:linux
 npm run dist:win
 ```
 
-Artefacts de la version 1.0.0 :
+Artefacts de la version 1.1.0 :
 
 | Fichier | Taille | SHA-256 |
 |---|---:|---|
-| `dist/physim-lab_1.0.0_amd64.deb` | 110 334 428 octets (≈ 106 Mio) | `4f84aa32f3ad82dc5a800872e53c77acc278a2bdc57b0110aa1df3621576d648` |
-| `dist/physim-lab-1.0.0-windows-x64-portable.exe` | 118 326 961 octets (≈ 113 Mio) | `f2b222229dbacebe78c95e4eeb4fa590c62518d8fd42475518ddb2486b4d50dd` |
+| `dist/physim-lab_1.1.0_amd64.deb` | 101 710 720 octets (≈ 97 Mio) | `09a4e6e8dcbb8e9fa9b7ae161f16c439ddc982c779c3a66d0be702165ffa5ab2` |
+| `dist/physim-lab-1.1.0-windows-x64-portable.exe` | 118 448 633 octets (≈ 113 Mio) | `b17303153ec5423240b5ee35317e2e3220d1c476a0ccae6a3cdb9c5154b8f171` |
 
-Ces empreintes correspondent aux constructions du 2026-12-19 et peuvent
+Ces empreintes correspondent aux constructions du 2026-12-19 (version 1.1.0) et peuvent
 changer après reconstruction (horodatage/emballage Electron). Pour vérifier un
 artefact :
 
 ```bash
-sha256sum dist/physim-lab_1.0.0_amd64.deb \
-          dist/physim-lab-1.0.0-windows-x64-portable.exe
+sha256sum dist/physim-lab_1.1.0_amd64.deb \
+          dist/physim-lab-1.1.0-windows-x64-portable.exe
 ```
 
 Détails de configuration (`package.json`, champ `build`) :
@@ -421,7 +425,7 @@ Détails de configuration (`package.json`, champ `build`) :
   `app-64.7z`, `physim-lab.exe` et `resources/app.asar`) ; le `app.asar`
   extrait de l'exécutable portable, celui de `dist/linux-unpacked` et celui
   de `dist/win-unpacked` ont la **même empreinte SHA-256**
-  (`efeef4e1e7a9c1dcfaf29d6e318b59fd4fa36e8db1636ebd2d9f3548201a8692`),
+  (`d0a0ce6b9cb0604c4479dac2cd2aae1f5685c9b864d1d62bce52ed848b5f673f`),
   preuve qu'ils embarquent exactement les mêmes ressources.
 - Le binaire Windows n'a pas pu être exécuté dans l'environnement de
   construction Linux (Wine 32 bits absent) ; le test fonctionnel desktop a
@@ -468,7 +472,9 @@ tests et de contrôles négatifs :
 - chapitre 15 : projet de spécialisation (Barnes-Hut) ;
 - chapitre 16 : capstone, bilan et clôture du prototype.
 
-L'Étape 19 a ajouté l'empaquetage desktop et la documentation d'ensemble.
+L'Étape 19 a ajouté l'empaquetage desktop et la documentation d'ensemble ;
+l'Étape 20 (version 1.1.0) a approfondi le contenu pédagogique des 16 chapitres
+et reconstruit les paquets desktop `.deb` et `.exe`.
 Le journal exhaustif des étapes précédentes reste disponible dans
 [`docs/DEVELOPPEMENT.md`](docs/DEVELOPPEMENT.md).
 
