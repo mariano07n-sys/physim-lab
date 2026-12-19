@@ -8,6 +8,9 @@
 > 31 contrôles négatifs probants, 16 suites de vérification, 8 ponts
 > Python↔JS bit-exacts. Application desktop Electron empaquetée en `.deb`
 > (Debian/Ubuntu) et en `.exe` portable (Windows x64).
+>
+> **Dépôt :** <https://github.com/mariano07n-sys/physim-lab> ·
+> **Paquets prêts à télécharger :** <https://github.com/mariano07n-sys/physim-lab/releases/tag/v1.0.0>
 
 ---
 
@@ -106,7 +109,10 @@ spécifiées dans `SPEC_CH01.md` à `SPEC_CH16.md`.
 
 ### Paquet Debian / Ubuntu (`.deb`)
 
-Le paquet est construit pour **amd64** (x86-64) :
+Téléchargez `physim-lab_1.0.0_amd64.deb` depuis la
+[release v1.0.0](https://github.com/mariano07n-sys/physim-lab/releases/tag/v1.0.0)
+(ou construisez-le localement, voir plus bas). Le paquet est construit pour
+**amd64** (x86-64) :
 
 ```bash
 sudo apt install ./dist/physim-lab_1.0.0_amd64.deb
@@ -134,9 +140,11 @@ les dépendances Electron usuelles (`libgtk-3-0`, `libnss3`, `libxss1`,
 
 ### Windows (`.exe` portable)
 
-`dist/physim-lab-1.0.0-windows-x64-portable.exe` est un exécutable **portable
-x64** : aucun installateur ni droit administrateur n'est nécessaire, il suffit
-de le lancer. Il embarque l'application complète et fonctionne hors-ligne.
+`physim-lab-1.0.0-windows-x64-portable.exe` (disponible dans la
+[release v1.0.0](https://github.com/mariano07n-sys/physim-lab/releases/tag/v1.0.0))
+est un exécutable **portable x64** : aucun installateur ni droit administrateur
+n'est nécessaire, il suffit de le lancer. Il embarque l'application complète et
+fonctionne hors-ligne.
 
 > Les binaires ne sont pas signés numériquement (aucun certificat configuré).
 > Windows SmartScreen peut donc afficher un avertissement au premier
@@ -398,9 +406,8 @@ Détails de configuration (`package.json`, champ `build`) :
   installateur séparé.
 - Les icônes sont régénérables par `python3 tools/generer_icone.py`
   (Pillow requis).
-- Le champ `homepage` de `package.json` utilise pour l'instant un espace de
-  noms local (`https://physim-lab.local/`) en attendant la publication d'une
-  URL publique de dépôt ; remplacez-le avant une diffusion officielle.
+- Le champ `homepage` de `package.json` pointe vers le dépôt
+  (`https://github.com/mariano07n-sys/physim-lab`).
 - **Signature** : aucun certificat de signature Windows ni clé de dépôt
   Debian n'est configuré. Les paquets sont donc non signés ; signez-les avant
   une distribution large.
@@ -482,8 +489,7 @@ Le journal exhaustif des étapes précédentes reste disponible dans
   à cause des `fetch()` et du Worker.
 - **Réseau** : l'application n'a besoin d'aucun accès réseau ; seuls les
   liens de ressources externes ouverts volontairement quittent le poste.
-- **`homepage` de `package.json`** : espace de noms local provisoire
-  (`https://physim-lab.local/`), à remplacer par l'URL réelle du dépôt.
+- **`homepage` de `package.json`** : pointe vers le dépôt GitHub du projet.
 
 ---
 

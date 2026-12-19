@@ -4,7 +4,14 @@
   "description": "Laboratoire interactif de physique computationnelle et de simulation quantique — 16 chapitres, Python/NumPy réel via Pyodide.",
   "main": "desktop/main.js",
   "author": "physim-lab",
-  "homepage": "https://physim-lab.local/",
+  "homepage": "https://github.com/mariano07n-sys/physim-lab",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mariano07n-sys/physim-lab.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mariano07n-sys/physim-lab/issues"
+  },
   "desktopName": "physim-lab.desktop",
   "license": "UNLICENSED",
   "private": true,
